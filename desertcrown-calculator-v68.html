@@ -90,6 +90,22 @@ select,input{max-width:100%}
 .dc-catbox img.dc-sticker,.dc-catbox canvas.dc-sticker,.dc-preset-photo,.dc-catbox .dc-exact-photo{width:140px;max-width:100%}
 }
 .dc-build-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.dc-build-head h3{flex:1 1 auto}.dc-build-toggle{flex:0 0 auto;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid #c9a468;background:#fff8e6;color:var(--brown,#3a2415);font:inherit;font-size:14px;font-weight:bold;cursor:pointer}.dc-build-toggle:hover,.dc-build-toggle:focus-visible{background:#f7e8c8;outline:2px solid #8a6428;outline-offset:2px}.dc-build-body[hidden]{display:none!important}@media(max-width:760px){.dc-build-toggle{min-height:48px;padding:10px 16px;font-size:15px}}.dc-bookmark-help{display:none;background:#fff8ea;border:2px solid #c9a227;border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14px;line-height:1.5;color:#3d2417}.dc-bookmark-help.show{display:block}.dc-bookmark-help button{margin-top:6px}
+
+/* Saved preset cats (Pro) */
+.dc-saved-presets{margin-top:14px;padding-top:12px;border-top:2px dashed #d9b96a}
+.dc-saved-presets h4{margin:0 0 6px;color:var(--brown);font-size:15px}
+.dc-saved-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.dc-saved-btn{font-family:inherit;font-size:13.5px;font-weight:bold;cursor:pointer;border-radius:999px;padding:9px 14px;border:2px solid var(--gold);background:var(--cream);color:var(--brown);min-height:44px}
+.dc-saved-btn:hover,.dc-saved-btn:focus-visible{background:var(--sand);outline:2px solid #8a6428;outline-offset:2px}
+.dc-saved-btn-primary{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#fffaf0;border-color:var(--brown-2)}
+.dc-saved-btn-danger{border-color:#b46a6a;color:#7a1f1f;background:#fff3f3}
+.dc-saved-list{display:grid;gap:8px;margin-top:8px}
+.dc-saved-item{background:#fffdf7;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px}
+.dc-saved-item b{color:var(--brown)}
+.dc-saved-meta{display:block;font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:2px}
+.dc-saved-item .dc-saved-actions{margin:7px 0 0}
+.dc-saved-item .dc-saved-btn{padding:7px 10px;min-height:40px;font-size:12.5px}
+.dc-saved-locked{background:#fff8ea;border:1.5px solid #d8c49a;border-radius:12px;padding:10px}
 </style><style>.dc-pro-banner{margin:14px 4px;padding:16px 20px;text-align:center;background:linear-gradient(135deg,#fdf3df,#f7e3b8);border:5px solid #c9a227;border-radius:16px;box-shadow:0 0 0 2px #fff3d6,0 0 0 5px #8a6428,0 8px 22px rgba(122,75,18,.28),inset 0 0 0 2px rgba(201,162,39,.45);color:var(--brown)}
 .dc-pro-banner strong{display:block;font-size:clamp(17px,3vw,21px);letter-spacing:.03em}
 .dc-pro-banner p{margin:5px 0;font-size:clamp(13px,2.4vw,15px);line-height:1.45}
@@ -3413,6 +3429,217 @@ return '<details class="dc-helpbox"><summary>DesertCrown family history</summary
 + items.map(function(t){ return '<li>'+escapeHtml(t)+'</li>'; }).join('')
 + '</ul></details>';
 }
+
+/* ---------- Saved preset cats (DesertCrown Pro) ---------- */
+function dcStorageGet(key){ try{ return window.localStorage.getItem(key); }catch(e){ return null; } }
+function dcStorageSet(key,value){ try{ window.localStorage.setItem(key,value); return true; }catch(e){ return false; } }
+function dcProUnlocked(){ return dcStorageGet('dcProUnlocked') === '1'; }
+function dcPresetCatsLoad(){
+  try{
+    var raw = dcStorageGet('dcPresetCats');
+    var list = raw ? JSON.parse(raw) : [];
+    if(!Array.isArray(list)) return [];
+    return list.filter(function(c){ return c && c.id && c.name && c.g && (c.side === 'sire' || c.side === 'dam'); });
+  }catch(e){ return []; }
+}
+function dcPresetCatsStore(list){ return dcStorageSet('dcPresetCats', JSON.stringify(list)); }
+function dcSavedEditState(){
+  if(!state.savedPresetEdit) state.savedPresetEdit = {sire:null,dam:null};
+  if(!state.savedPresetDraftName) state.savedPresetDraftName = {sire:'',dam:''};
+  return state.savedPresetEdit;
+}
+function dcCurrentCatLabel(side){
+  var p = state[side];
+  var preset = p.presetId && PRESETS[p.presetId] ? PRESETS[p.presetId] : null;
+  var colorCat = (!preset && p.colorKey && COLOR_CATS_BY_KEY[p.colorKey]) ? COLOR_CATS_BY_KEY[p.colorKey] : null;
+  var ph = parentPhenotype(p.g, side);
+  return {
+    name: preset ? preset.name : colorCat ? colorCat.name : (side === 'sire' ? 'Custom Sire' : 'Custom Dam'),
+    colorName: colorCat ? colorCat.name : ph.name,
+    ems: preset && !p.edited ? preset.ems : colorCat ? colorCat.ems : ph.ems
+  };
+}
+function dcSnapshotPresetCat(side, name, id){
+  ensureKnowledge(side);
+  var p = state[side], label = dcCurrentCatLabel(side);
+  return {
+    id: id || ('cat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8)),
+    name: name,
+    side: side,
+    presetId: p.presetId || null,
+    edited: !!p.edited,
+    colorKey: p.colorKey || '',
+    g: Object.assign({}, p.g),
+    know: Object.assign({}, p.know || {}),
+    eyeLineNote: state.eyeLineNote ? (state.eyeLineNote[side] || '') : '',
+    colorName: label.colorName,
+    ems: label.ems,
+    updatedAt: new Date().toISOString()
+  };
+}
+function dcFindPresetCat(id){
+  var list = dcPresetCatsLoad();
+  for(var i=0;i<list.length;i++) if(list[i].id === id) return list[i];
+  return null;
+}
+function dcApplyPresetCat(side, cat, forEdit){
+  if(!cat) return false;
+  var g = Object.assign({}, cat.g);
+  if(side === 'sire' && g.O === 'Oo'){
+    toast(cat.name + ' is a tortie (red + black-based patches) - girls only, so she cannot be loaded as the sire.');
+    return false;
+  }
+  if(side === 'sire'){
+    if(g.O === 'OO') g.O = 'O';
+    else if(g.O === 'oo') g.O = 'o';
+  }else{
+    if(g.O === 'O') g.O = 'OO';
+    else if(g.O === 'o') g.O = 'oo';
+  }
+  state[side] = {
+    presetId: cat.presetId && PRESETS[cat.presetId] ? cat.presetId : null,
+    edited: !!cat.edited || side !== cat.side,
+    colorKey: cat.colorKey || '',
+    g: g,
+    know: Object.assign({}, cat.know || {})
+  };
+  sanitizeGenotype(side, state[side].g);
+  if(!state[side].know || !Object.keys(state[side].know).length)
+    state[side].know = defaultKnowledge(side, state[side].g, state[side].presetId);
+  state[side].know.O = deriveStatus(side, 'O', state[side].g);
+  if(!state.eyeLineNote) state.eyeLineNote = {sire:'',dam:''};
+  state.eyeLineNote[side] = cat.eyeLineNote || '';
+  if(!state.stepOpen) state.stepOpen = {sire:true,dam:false};
+  state.stepOpen[side] = true;
+  if(forEdit){
+    if(!state.buildOpen) state.buildOpen = {sire:false,dam:false};
+    state.buildOpen[side] = true;
+    dcSavedEditState()[side] = cat.id;
+    state.savedPresetDraftName[side] = cat.name;
+  }
+  renderAll();
+  return true;
+}
+function dcPromptPresetName(side, suggested){
+  var name = window.prompt('Name this preset cat:', suggested || dcCurrentCatLabel(side).name);
+  if(name === null) return null;
+  name = String(name).trim().replace(/\s+/g,' ');
+  if(!name){ toast('Give the preset cat a name first.'); return null; }
+  return name.slice(0,60);
+}
+function dcSavePresetCat(side, asNew){
+  if(!dcProUnlocked()){ toast('Saved preset cats are a Pro feature. Unlock Pro to save this cat.'); return false; }
+  var editingId = asNew ? null : dcSavedEditState()[side];
+  var existing = editingId ? dcFindPresetCat(editingId) : null;
+  var suggested = existing ? (state.savedPresetDraftName[side] || existing.name) : dcCurrentCatLabel(side).name;
+  var name = dcPromptPresetName(side, suggested);
+  if(!name) return false;
+  var list = dcPresetCatsLoad();
+  var sameName = null;
+  list.forEach(function(c){ if(c.name.toLowerCase() === name.toLowerCase()) sameName = c; });
+  var replaceId = existing ? existing.id : null;
+  if(sameName && (!existing || sameName.id !== existing.id)){
+    if(!window.confirm('You already have a preset cat named "' + sameName.name + '". Replace it with this cat?')) return false;
+    replaceId = sameName.id;
+  }
+  var record = dcSnapshotPresetCat(side, name, replaceId);
+  if(replaceId){
+    list = list.map(function(c){ return c.id === replaceId ? record : c; });
+  }else{
+    list.push(record);
+  }
+  if(!dcPresetCatsStore(list)){ toast('This browser could not save the preset cat. Check private browsing or storage settings.'); return false; }
+  dcSavedEditState()[side] = null;
+  state.savedPresetDraftName[side] = '';
+  renderAll();
+  toast((existing ? 'Preset cat updated: ' : 'Preset cat saved: ') + name);
+  return true;
+}
+function dcDeletePresetCat(id){
+  var cat = dcFindPresetCat(id);
+  if(!cat) return false;
+  if(!window.confirm('Delete preset cat "' + cat.name + '"? This cannot be undone.')) return false;
+  var list = dcPresetCatsLoad().filter(function(c){ return c.id !== id; });
+  if(!dcPresetCatsStore(list)){ toast('This browser could not delete the preset cat.'); return false; }
+  var editing = dcSavedEditState();
+  if(editing.sire === id) editing.sire = null;
+  if(editing.dam === id) editing.dam = null;
+  renderAll();
+  toast('Preset cat deleted: ' + cat.name);
+  return true;
+}
+function dcSavedPresetsHtml(side){
+  if(!dcProUnlocked()){
+    return '<div class="dc-saved-presets"><h4>Saved preset cats</h4>'
+      + '<div class="dc-saved-locked"><p class="dc-note" style="margin:0">Saved preset cats are a Pro feature. Unlock Pro to save this cat, name it, edit it, delete it, and load it again as sire or dam.</p>'
+      + '<div class="dc-saved-actions"><button type="button" class="dc-saved-btn dc-saved-btn-primary" data-saved-action="unlock">Unlock Pro</button></div></div></div>';
+  }
+  var editingId = dcSavedEditState()[side];
+  var editingCat = editingId ? dcFindPresetCat(editingId) : null;
+  var list = dcPresetCatsLoad();
+  var html = '<div class="dc-saved-presets"><h4>My saved preset cats</h4>';
+  if(editingCat){
+    html += '<p class="dc-note">Editing <b>' + escapeHtml(editingCat.name) + '</b>. Change the menus above, then save your changes. Saving will prompt you to confirm the name.</p>'
+      + '<div class="dc-saved-actions">'
+      + '<button type="button" class="dc-saved-btn dc-saved-btn-primary" data-saved-action="save-changes">Save changes</button>'
+      + '<button type="button" class="dc-saved-btn" data-saved-action="save-new">Save as new preset</button>'
+      + '<button type="button" class="dc-saved-btn" data-saved-action="cancel-edit">Cancel edit</button></div>';
+  }else{
+    html += '<p class="dc-note">Save the cat you built here and load it again any time. You will be prompted to name it.</p>'
+      + '<div class="dc-saved-actions"><button type="button" class="dc-saved-btn dc-saved-btn-primary" data-saved-action="save-new">Save this cat as preset</button></div>';
+  }
+  if(!list.length){
+    html += '<p class="dc-note">No saved preset cats yet on this device.</p>';
+  }else{
+    html += '<div class="dc-saved-list">';
+    list.forEach(function(cat){
+      html += '<div class="dc-saved-item"><b>' + escapeHtml(cat.name) + '</b>'
+        + '<span class="dc-saved-meta">' + escapeHtml(cat.colorName || '') + (cat.ems ? ' &middot; ' + escapeHtml(cat.ems) : '')
+        + ' &middot; saved as ' + (cat.side === 'sire' ? 'sire' : 'dam') + '</span>'
+        + '<div class="dc-saved-actions">'
+        + '<button type="button" class="dc-saved-btn" data-saved-action="load-sire" data-id="' + escapeHtml(cat.id) + '">Load as Sire</button>'
+        + '<button type="button" class="dc-saved-btn" data-saved-action="load-dam" data-id="' + escapeHtml(cat.id) + '">Load as Dam</button>'
+        + '<button type="button" class="dc-saved-btn" data-saved-action="edit" data-id="' + escapeHtml(cat.id) + '">Edit</button>'
+        + '<button type="button" class="dc-saved-btn dc-saved-btn-danger" data-saved-action="delete" data-id="' + escapeHtml(cat.id) + '">Delete</button>'
+        + '</div></div>';
+    });
+    html += '</div>';
+  }
+  return html + '</div>';
+}
+function dcWireSavedPresets(el, side){
+  var box = el.querySelector('.dc-saved-presets');
+  if(!box) return;
+  box.addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('[data-saved-action]') : null;
+    if(!btn) return;
+    var action = btn.getAttribute('data-saved-action');
+    var id = btn.getAttribute('data-id');
+    var cat = id ? dcFindPresetCat(id) : null;
+    if(action === 'unlock'){
+      var toggle = document.getElementById('dc-pro-unlock-toggle');
+      var panel = document.getElementById('dc-pro-panel');
+      var banner = document.getElementById('dc-pro-banner');
+      if(banner && banner.scrollIntoView) banner.scrollIntoView({behavior:'smooth',block:'start'});
+      if(toggle && panel && !panel.classList.contains('show')) toggle.click();
+    }
+    else if(action === 'save-new') dcSavePresetCat(side, true);
+    else if(action === 'save-changes') dcSavePresetCat(side, false);
+    else if(action === 'cancel-edit'){
+      dcSavedEditState()[side] = null;
+      state.savedPresetDraftName[side] = '';
+      renderAll();
+      toast('Edit cancelled. The saved preset was not changed.');
+    }
+    else if(action === 'load-sire' && cat){ if(dcApplyPresetCat('sire', cat, false)) toast(cat.name + ' loaded as sire.'); }
+    else if(action === 'load-dam' && cat){ if(dcApplyPresetCat('dam', cat, false)) toast(cat.name + ' loaded as dam.'); }
+    else if(action === 'edit' && cat){
+      if(dcApplyPresetCat(cat.side, cat, true))
+        toast('Editing ' + cat.name + ' - change the menus, then Save changes.');
+    }
+    else if(action === 'delete' && id) dcDeletePresetCat(id);
+  });
+}
 function renderPanel(side){
 var el = document.getElementById('dc-'+side+'-panel');
 var p = state[side], preset = p.presetId ? PRESETS[p.presetId] : null;
@@ -3485,7 +3712,7 @@ if(reasons.length)
 plainHtml += '<div class="dc-guard">'+reasons.map(escapeHtml).join(' ')+'</div>';
 plainHtml += '</div>';
 });
-plainHtml += '</div></div></div>';
+plainHtml += '</div>' + dcSavedPresetsHtml(side) + '</div></div>';
 html += plainHtml + familyHistoryHtml(p.presetId); /* v68: yellow-eye line tracing note removed */
 var gnotes = guardrailNotes(side, p.g);
 if(gnotes.length) html += '<p class="dc-guard"><b>Guardrails:</b> '+
@@ -3561,6 +3788,7 @@ buildToggle.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
 buildToggle.setAttribute('aria-label', (nowOpen ? 'Minimize' : 'Show')+' build this cat menus for the '+side);
 buildToggle.innerHTML = nowOpen ? '&minus; Minimize' : '+ Show';
 });
+dcWireSavedPresets(el, side);
 el.querySelectorAll('select.dc-control-select').forEach(function(sel){
 sel.addEventListener('change', function(){
 var s = sel.getAttribute('data-side'), k = sel.getAttribute('data-key');
@@ -4247,7 +4475,10 @@ whiteMaskAt:whiteMaskAt, pointMaskAt:pointMaskAt, patternMaskAt:patternMaskAt, P
 CAT_PHOTOS:CAT_PHOTOS, exactCatPhoto:exactCatPhoto, emsPhotoKey:emsPhotoKey,
 COLOR_CATS:COLOR_CATS, genotypeFromColorKey:genotypeFromColorKey, loadColorCat:loadColorCat,
 browseCats:dcBrowseCats, loadPreset:loadPreset,
-pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe};
+pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe,
+ dcProUnlocked:dcProUnlocked, dcPresetCatsLoad:dcPresetCatsLoad, dcPresetCatsStore:dcPresetCatsStore,
+ dcSnapshotPresetCat:dcSnapshotPresetCat, dcApplyPresetCat:dcApplyPresetCat, dcSavePresetCat:dcSavePresetCat,
+ dcDeletePresetCat:dcDeletePresetCat, dcSavedPresetsHtml:dcSavedPresetsHtml};
 }</script><script>
 (function(){
   var BETA_KEYS=['PRO26','DC-PRO-TEST-2026'];
@@ -4308,12 +4539,14 @@ pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe};
     storageSet('dcProBeta','1');
     keyInput.value='';
     render();
+    if(typeof renderAll==='function') renderAll();
   }
   unlockBtn.addEventListener('click',tryUnlock);
   [emailInput,keyInput].forEach(function(input){input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();tryUnlock();}});});
   lockBtn.addEventListener('click',function(){
     storageRemove('dcProUnlocked');storageRemove('dcProEmail');storageRemove('dcProBeta');
     render();
+    if(typeof renderAll==='function') renderAll();
   });
   render();
 })();
