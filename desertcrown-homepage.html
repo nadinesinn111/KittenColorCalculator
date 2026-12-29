@@ -742,5 +742,7 @@ footer a:hover{color:#fff3d9}
   });
 })();
 </script>
+<style>.dc-sale-wrap{position:relative;display:block}.dc-sale-badge{position:absolute;top:12px;left:12px;z-index:5;background:#8a5a12;color:#fff;font-family:Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:.14em;padding:7px 12px;border-radius:999px;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}</style>
+<script>(function(){var names=['Leonardo','Payson','Sage','Sonoma','Sonora'];var url='https://www.desertcrowncattery.com/british-kittens';document.querySelectorAll('img').forEach(function(img){var alt=(img.getAttribute('alt')||'').trim();var hit=names.some(function(n){return alt===n||alt.indexOf(n+',')===0||alt.indexOf(n+' ')===0});if(!hit||img.dataset.dcSale)return;img.dataset.dcSale='1';var wrap=document.createElement('span');wrap.className='dc-sale-wrap';img.parentNode.insertBefore(wrap,img);wrap.appendChild(img);var a=document.createElement('a');a.className='dc-sale-badge';a.href=url;a.target='_blank';a.rel='noopener';a.textContent='FOR SALE';wrap.appendChild(a);img.style.cursor='pointer';img.addEventListener('click',function(){window.open(url,'_blank')});});})();</script>
 </body>
 </html>
