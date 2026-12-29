@@ -112,7 +112,7 @@ select,input{max-width:100%}
 .dc-saved-name-input:focus{outline:3px solid #e8cf8f;outline-offset:1px;border-color:var(--brown-2)}
 .dc-saved-name-form .dc-saved-actions{margin:10px 0 0}
 .dc-saved-name-form .dc-saved-btn{flex:1 1 130px;min-height:50px;font-size:15px}
-.dc-saved-replace-warning{background:#fff3f3;border:1.5px solid #d8a0a0;border-radius:10px;padding:9px 10px;margin-top:10px;color:#7a1f1f;font-size:13.5px;line-height:1.45}
+.dc-saved-delete-warning,.dc-saved-replace-warning{background:#fff3f3;border:1.5px solid #d8a0a0;border-radius:10px;padding:9px 10px;margin-top:10px;color:#7a1f1f;font-size:13.5px;line-height:1.45}
 </style><style>.dc-pro-banner{margin:14px 4px;padding:16px 20px;text-align:center;background:linear-gradient(135deg,#fdf3df,#f7e3b8);border:5px solid #c9a227;border-radius:16px;box-shadow:0 0 0 2px #fff3d6,0 0 0 5px #8a6428,0 8px 22px rgba(122,75,18,.28),inset 0 0 0 2px rgba(201,162,39,.45);color:var(--brown)}
 .dc-pro-banner strong{display:block;font-size:clamp(17px,3vw,21px);letter-spacing:.03em}
 .dc-pro-banner p{margin:5px 0;font-size:clamp(13px,2.4vw,15px);line-height:1.45}
@@ -2931,7 +2931,7 @@ fullsib:{label:'Full siblings (estimate)', coi:0.25},
 parentoffspring:{label:'Parent-offspring (estimate)', coi:0.25}
 };
 function coiEstimate(){
-var bothPresets = !!(state.sire.presetId && state.dam.presetId);
+var bothPresets = !!(dcOwnerUnlocked() && state.sire.presetId && state.dam.presetId);
 if(state.coiMode !== 'manual' && bothPresets){
 return {value:pairingCOI(state.sire.presetId, state.dam.presetId),
 label:relationshipLabel(state.sire.presetId, state.dam.presetId) || 'No close relationship in entered pedigree',
@@ -3305,10 +3305,13 @@ return notes;
 }
 function parentDisplayName(side){
 var p = state[side];
-if(!p.presetId && p.colorKey && COLOR_CATS_BY_KEY[p.colorKey])
-return COLOR_CATS_BY_KEY[p.colorKey].name;
-if(!p.presetId) return side === 'sire' ? 'Custom Sire' : 'Custom Dam';
+/* DesertCrown preset identity is owner-only: public/Pro views
+   never show a preset cat's name, even from a shared link. */
+if(p.presetId && dcOwnerUnlocked() && PRESETS[p.presetId])
 return PRESETS[p.presetId].name + (p.edited ? ' (edited)' : '');
+if(p.colorKey && COLOR_CATS_BY_KEY[p.colorKey])
+return COLOR_CATS_BY_KEY[p.colorKey].name;
+return side === 'sire' ? 'Custom Sire' : 'Custom Dam';
 }
 function dcAdvanceStep(side){
 if(!state.stepOpen) state.stepOpen = {sire:true,dam:false};
@@ -3435,6 +3438,7 @@ sonoma:['Daughter of Chasing Aces and Mila.','Full sister of Sage and Payson.','
 trina:['Also known as Katarine.','Separate odd-eye line - never cross with the other odd-eye line.']
 };
 function familyHistoryHtml(presetId){
+if(!dcOwnerUnlocked()) return '';
 var items = presetId ? FAMILY_HISTORY[presetId] : null;
 if(!items || !items.length) return '';
 return '<details class="dc-helpbox"><summary>DesertCrown family history</summary><ul style="margin:6px 0 6px 18px;padding:0">'
@@ -3489,7 +3493,7 @@ function dcSavedEditState(){
 }
 function dcCurrentCatLabel(side){
   var p = state[side];
-  var preset = p.presetId && PRESETS[p.presetId] ? PRESETS[p.presetId] : null;
+  var preset = (dcOwnerUnlocked() && p.presetId && PRESETS[p.presetId]) ? PRESETS[p.presetId] : null;
   var colorCat = (!preset && p.colorKey && COLOR_CATS_BY_KEY[p.colorKey]) ? COLOR_CATS_BY_KEY[p.colorKey] : null;
   var ph = parentPhenotype(p.g, side);
   return {
@@ -3505,12 +3509,12 @@ function dcSnapshotPresetCat(side, name, id){
     id: id || ('cat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8)),
     name: name,
     side: side,
-    presetId: p.presetId || null,
+    presetId: (dcOwnerUnlocked() && p.presetId) ? p.presetId : null,
     edited: !!p.edited,
     colorKey: p.colorKey || '',
     g: Object.assign({}, p.g),
     know: Object.assign({}, p.know || {}),
-    eyeLineNote: state.eyeLineNote ? (state.eyeLineNote[side] || '') : '',
+    eyeLineNote: (p.presetId && !dcOwnerUnlocked()) ? '' : (state.eyeLineNote ? (state.eyeLineNote[side] || '') : ''),
     colorName: label.colorName,
     ems: label.ems,
     updatedAt: new Date().toISOString()
@@ -3536,7 +3540,7 @@ function dcApplyPresetCat(side, cat, forEdit){
     else if(g.O === 'o') g.O = 'oo';
   }
   state[side] = {
-    presetId: cat.presetId && PRESETS[cat.presetId] ? cat.presetId : null,
+    presetId: (dcOwnerUnlocked() && cat.presetId && PRESETS[cat.presetId]) ? cat.presetId : null,
     edited: !!cat.edited || side !== cat.side,
     colorKey: cat.colorKey || '',
     g: g,
@@ -3547,7 +3551,7 @@ function dcApplyPresetCat(side, cat, forEdit){
     state[side].know = defaultKnowledge(side, state[side].g, state[side].presetId);
   state[side].know.O = deriveStatus(side, 'O', state[side].g);
   if(!state.eyeLineNote) state.eyeLineNote = {sire:'',dam:''};
-  state.eyeLineNote[side] = cat.eyeLineNote || '';
+  state.eyeLineNote[side] = (cat.presetId && !dcOwnerUnlocked()) ? '' : (cat.eyeLineNote || '');
   if(!state.stepOpen) state.stepOpen = {sire:true,dam:false};
   state.stepOpen[side] = true;
   if(forEdit){
@@ -3562,6 +3566,10 @@ function dcApplyPresetCat(side, cat, forEdit){
 function dcSavedNameFormState(){
   if(!state.savedPresetNameForm) state.savedPresetNameForm = {sire:null,dam:null};
   return state.savedPresetNameForm;
+}
+function dcSavedDeleteState(){
+  if(!state.savedPresetDelete) state.savedPresetDelete = {sire:null,dam:null};
+  return state.savedPresetDelete;
 }
 function dcOpenPresetNameForm(side, asNew){
   if(!dcProUnlocked()){ toast('Saved preset cats are a Pro feature. Unlock Pro to save this cat.'); return false; }
@@ -3632,18 +3640,47 @@ function dcSubmitPresetName(side, confirmedReplace){
 function dcSavePresetCat(side, asNew){
   return dcOpenPresetNameForm(side, asNew);
 }
-function dcDeletePresetCat(id){
+function dcDeletePresetCat(id, side, confirmed){
   var cat = dcFindPresetCat(id);
   if(!cat) return false;
-  if(!window.confirm('Delete preset cat "' + cat.name + '"? This cannot be undone.')) return false;
+  if(!confirmed){
+    /* Inline confirmation (no native confirm): first tap only
+       arms the Delete? Yes/Cancel row in that panel. */
+    var pending = dcSavedDeleteState();
+    if(side === 'sire' || side === 'dam') pending[side] = id;
+    else { pending.sire = id; pending.dam = id; }
+    renderAll();
+    var yesBtn = document.querySelector('[data-saved-action="delete-yes"][data-id="' + id + '"]' +
+      ((side === 'sire' || side === 'dam') ? '[data-side="' + side + '"]' : ''));
+    if(yesBtn && yesBtn.focus) yesBtn.focus();
+    return false;
+  }
   var list = dcPresetCatsLoad().filter(function(c){ return c.id !== id; });
   if(!dcPresetCatsStore(list)){ toast('This browser could not delete the preset cat.'); return false; }
   var editing = dcSavedEditState();
   if(editing.sire === id) editing.sire = null;
   if(editing.dam === id) editing.dam = null;
+  var pendingAfter = dcSavedDeleteState();
+  if(pendingAfter.sire === id) pendingAfter.sire = null;
+  if(pendingAfter.dam === id) pendingAfter.dam = null;
+  var forms = dcSavedNameFormState();
+  ['sire','dam'].forEach(function(s){
+    if(forms[s] && (forms[s].editingId === id || forms[s].replaceId === id)) forms[s] = null;
+  });
   renderAll();
   toast('Preset cat deleted: ' + cat.name);
   return true;
+}
+function dcCancelDeletePresetCat(id, side){
+  var pending = dcSavedDeleteState();
+  if(side === 'sire' || side === 'dam'){ if(pending[side] === id) pending[side] = null; }
+  else { if(pending.sire === id) pending.sire = null; if(pending.dam === id) pending.dam = null; }
+  renderAll();
+  var btn = document.querySelector('[data-saved-action="delete"][data-id="' + id + '"]' +
+    ((side === 'sire' || side === 'dam') ? '[data-side="' + side + '"]' : ''));
+  if(btn && btn.focus) btn.focus();
+  toast('Delete cancelled. The preset cat was not deleted.');
+  return false;
 }
 function dcSavedPresetsHtml(side){
   if(!dcProUnlocked()){
@@ -3683,16 +3720,24 @@ function dcSavedPresetsHtml(side){
     html += '<p class="dc-note">No saved preset cats yet on this device.</p>';
   }else{
     html += '<div class="dc-saved-list">';
+    var deletePendingId = dcSavedDeleteState()[side];
     list.forEach(function(cat){
       html += '<div class="dc-saved-item"><b>' + escapeHtml(cat.name) + '</b>'
         + '<span class="dc-saved-meta">' + escapeHtml(cat.colorName || '') + (cat.ems ? ' &middot; ' + escapeHtml(cat.ems) : '')
         + ' &middot; saved as ' + (cat.side === 'sire' ? 'sire' : 'dam') + '</span>'
-        + '<div class="dc-saved-actions">'
-        + '<button type="button" class="dc-saved-btn" data-saved-action="load-sire" data-id="' + escapeHtml(cat.id) + '">Load as Sire</button>'
-        + '<button type="button" class="dc-saved-btn" data-saved-action="load-dam" data-id="' + escapeHtml(cat.id) + '">Load as Dam</button>'
-        + '<button type="button" class="dc-saved-btn" data-saved-action="edit" data-id="' + escapeHtml(cat.id) + '">Edit</button>'
-        + '<button type="button" class="dc-saved-btn dc-saved-btn-danger" data-saved-action="delete" data-id="' + escapeHtml(cat.id) + '">Delete</button>'
-        + '</div></div>';
+        + (deletePendingId === cat.id
+          ? '<div class="dc-saved-delete-warning" role="alert"><b>Delete?</b> Delete preset cat <b>' + escapeHtml(cat.name) + '</b>? This cannot be undone.</div>'
+            + '<div class="dc-saved-actions">'
+            + '<button type="button" class="dc-saved-btn dc-saved-btn-danger" data-saved-action="delete-yes" data-side="' + side + '" data-id="' + escapeHtml(cat.id) + '">Yes</button>'
+            + '<button type="button" class="dc-saved-btn" data-saved-action="delete-cancel" data-side="' + side + '" data-id="' + escapeHtml(cat.id) + '">Cancel</button>'
+            + '</div>'
+          : '<div class="dc-saved-actions">'
+            + '<button type="button" class="dc-saved-btn" data-saved-action="load-sire" data-id="' + escapeHtml(cat.id) + '">Load as Sire</button>'
+            + '<button type="button" class="dc-saved-btn" data-saved-action="load-dam" data-id="' + escapeHtml(cat.id) + '">Load as Dam</button>'
+            + '<button type="button" class="dc-saved-btn" data-saved-action="edit" data-id="' + escapeHtml(cat.id) + '">Edit</button>'
+            + '<button type="button" class="dc-saved-btn dc-saved-btn-danger" data-saved-action="delete" data-side="' + side + '" data-id="' + escapeHtml(cat.id) + '">Delete</button>'
+            + '</div>')
+        + '</div>';
     });
     html += '</div>';
   }
@@ -3736,7 +3781,9 @@ function dcWireSavedPresets(el, side){
       if(dcApplyPresetCat(cat.side, cat, true))
         toast('Editing ' + cat.name + ' - change the menus, then Save changes.');
     }
-    else if(action === 'delete' && id) dcDeletePresetCat(id);
+    else if(action === 'delete' && id) dcDeletePresetCat(id, side, false);
+    else if(action === 'delete-yes' && id) dcDeletePresetCat(id, side, true);
+    else if(action === 'delete-cancel' && id) dcCancelDeletePresetCat(id, side);
   });
   box.addEventListener('input', function(ev){
     var input = ev.target.closest ? ev.target.closest('[data-saved-name-input]') : null;
@@ -3761,7 +3808,7 @@ function dcWireSavedPresets(el, side){
 }
 function renderPanel(side){
 var el = document.getElementById('dc-'+side+'-panel');
-var p = state[side], preset = p.presetId ? PRESETS[p.presetId] : null;
+var p = state[side], preset = (dcOwnerUnlocked() && p.presetId) ? PRESETS[p.presetId] : null;
 var ph = parentPhenotype(p.g, side);
 var colorCat = (!preset && p.colorKey && COLOR_CATS_BY_KEY[p.colorKey]) ? COLOR_CATS_BY_KEY[p.colorKey] : null;
 var title = preset ? preset.name : colorCat ? colorCat.name : (side === 'sire' ? 'Custom Sire' : 'Custom Dam');
@@ -3969,7 +4016,7 @@ yellowEyeNotes.push(parentDisplayName(side)+' yellow-eye line: '+(g.eyeCode === 
 });
 var coiInfo = coiEstimate();
 var coi = coiInfo.value;
-var rel = relationshipLabel(sire.presetId, dam.presetId);
+var rel = dcOwnerUnlocked() ? relationshipLabel(sire.presetId, dam.presetId) : null;
 if(state.coiMode === 'manual' && coi >= 0.0625) rel = coiInfo.label;
 var result = enumerateOutcomes(sire.g, dam.g);
 var cards = result.cards, shown = displayPercents(cards);
@@ -4042,7 +4089,7 @@ if(sepiaP > 0) parts.push('About '+pct1(sepiaP)+' are sepia (cb/cb, golden-yello
 if(minkP > 0 || sepiaP > 0) parts.push('Mink and sepia are genetically real, but they are not TICA British championship categories.');
 if(sepiaCarrierP > 0) parts.push('About '+pct1(sepiaCarrierP)+' are full-color sepia/mink carriers (C/cb).');
 if(dbeLowOne)
-parts.push('The DBE eyes are one wildcard on top of any coat card, not their own chance cards. Low white (09) with a bicolor partner can combine into van/high-white kittens, as in Trina x Chasing Aces.');
+parts.push('The DBE eyes are one wildcard on top of any coat card, not their own chance cards. Low white (09) with a bicolor partner can combine into van/high-white kittens' + (dcOwnerUnlocked() ? ', as in Trina x Chasing Aces.' : '.'));
 else if(dbeOne)
 parts.push('The DBE eyes are one wildcard on top of any coat card, not their own chance cards; ordinary bicolor 03 and high-white van 01 white still show on the coat cards where inherited.');
 else if(whiteP > 0 && noWhiteP > 0)
@@ -4118,7 +4165,7 @@ if(sire.g.style !== dam.g.style)
 rows.push('<li><b>Pattern style:</b> parents have different agouti pattern styles; '+
 'the split between them is illustrative. Tabby pattern inheritance is simplified here.</li>');
 [sire,dam].forEach(function(p){
-if(p.presetId && PRESETS[p.presetId].notes)
+if(dcOwnerUnlocked() && p.presetId && PRESETS[p.presetId].notes)
 rows.push('<li><b>'+escapeHtml(PRESETS[p.presetId].name)+' preset notes:</b> '+
 PRESETS[p.presetId].notes.map(escapeHtml).join(' ')+'</li>');
 });
@@ -4328,18 +4375,24 @@ return '<article class="dc-card">'
 + '</article>';
 }
 /* ---------- Share link / summary ---------- */
-function encodeState(){
+function encodeState(stripIdentity){
 var codes = {known:'k',carrier:'c',clear:'l',affected:'a',unknown:'u'};
 function enc(p, side){
 ensureKnowledge(side);
 var know = LOCI_META.map(function(m){ return codes[p.know[m.key]] || 'u'; }).join('');
-return [p.presetId || 'custom', p.edited ? '1' : '0',
+/* Shared links carry DesertCrown preset identity only in the
+   owner's own view. Public/Pro links encode the same genetics
+   as a custom cat, with no preset id/name or preset eye note. */
+var ownerIdentity = !!(!stripIdentity && dcOwnerUnlocked() && p.presetId && PRESETS[p.presetId]);
+return [ownerIdentity ? p.presetId : 'custom', ownerIdentity && p.edited ? '1' : '0',
 p.g.B,p.g.D,p.g.O,p.g.I,p.g.wb,p.g.A,p.g.style,p.g.C,p.g.S,p.g.L,
-p.g.dbe,p.g.dbeEyes,p.g.whiteAmount||'',p.g.eyeCode||'',p.g.W||'ww',know,encodeURIComponent((state.eyeLineNote && state.eyeLineNote[side]) || ''),p.colorKey||''].join(',');
+p.g.dbe,p.g.dbeEyes,p.g.whiteAmount||'',p.g.eyeCode||'',p.g.W||'ww',know,
+encodeURIComponent(ownerIdentity || !p.presetId ? ((state.eyeLineNote && state.eyeLineNote[side]) || '') : ''),
+ownerIdentity ? (p.colorKey||'') : (p.colorKey && COLOR_CATS_BY_KEY[p.colorKey] ? p.colorKey : 'custom')].join(',');
 }
 return '#calc=v67&sire='+encodeURIComponent(enc(state.sire,'sire'))+
 '&dam='+encodeURIComponent(enc(state.dam,'dam'))+
-'&coi='+encodeURIComponent(state.coiMode+','+state.manualRelationship)+
+'&coi='+encodeURIComponent(((!stripIdentity && dcOwnerUnlocked() && state.sire.presetId && state.dam.presetId) ? state.coiMode : 'manual')+','+state.manualRelationship)+
 '&litter='+state.litterSize;
 }
 var _decodeNotes = [];
@@ -4375,24 +4428,27 @@ if(params.calc !== 'v65.36' && params.calc !== 'v65.35' && params.calc !== 'v65.
 g.S = 'Ss'; g.whiteAmount = 'bicolor';
 }
 _decodeNotes = _decodeNotes.concat(sanitizeGenotype(side, g));
-state[side] = {presetId:(parts[0] === 'custom' ? null : parts[0]),
-edited:parts[1] === '1', g:g};
-state[side].know = defaultKnowledge(side, g, state[side].presetId);
+var incomingPresetId = (parts[0] && parts[0] !== 'custom' && PRESETS[parts[0]]) ? parts[0] : null;
+var keepPresetId = (incomingPresetId && dcOwnerUnlocked()) ? incomingPresetId : null;
+state[side] = {presetId:keepPresetId,
+edited:keepPresetId ? parts[1] === '1' : false, g:g};
+state[side].know = defaultKnowledge(side, g, keepPresetId || (incomingPresetId ? 'color' : state[side].presetId));
 if(parts[17]){
 var rev = {k:'known',c:'carrier',l:'clear',a:'affected',u:'unknown'};
 LOCI_META.forEach(function(m,i){
 if(rev[parts[17][i]]) state[side].know[m.key] = rev[parts[17][i]]; });
 }
 if(!state.eyeLineNote) state.eyeLineNote = {sire:'',dam:''};
-try{ state.eyeLineNote[side] = parts[18] ? decodeURIComponent(parts[18]) : (parts[0] === 'magic' ? 'Blue/yellow odd-eye line' : ''); }
+try{ state.eyeLineNote[side] = incomingPresetId && !keepPresetId ? '' : parts[18] ? decodeURIComponent(parts[18]) : (keepPresetId === 'magic' ? 'Blue/yellow odd-eye line' : ''); }
 catch(e){ state.eyeLineNote[side] = ''; }
 if(state[side].presetId && !PRESETS[state[side].presetId])
 state[side].presetId = null;
-state[side].colorKey = (parts[19] && (parts[19] === 'custom' || COLOR_CATS_BY_KEY[parts[19]])) ? parts[19] : '';
+state[side].colorKey = incomingPresetId && !keepPresetId ? 'custom'
+: (parts[19] && (parts[19] === 'custom' || COLOR_CATS_BY_KEY[parts[19]])) ? parts[19] : '';
 });
 if(params.coi){
 var cp = params.coi.split(',');
-if(cp[0] === 'auto' || cp[0] === 'manual') state.coiMode = cp[0];
+if(cp[0] === 'auto' || cp[0] === 'manual') state.coiMode = (cp[0] === 'auto' && !(dcOwnerUnlocked() && state.sire.presetId && state.dam.presetId)) ? 'manual' : cp[0];
 if(MANUAL_RELATIONSHIPS[cp[1]]) state.manualRelationship = cp[1];
 }
 if(params.litter) state.litterSize = Math.max(1, Math.min(8, parseInt(params.litter,10) || 4));
@@ -4403,9 +4459,13 @@ function updateHash(){
 try{ history.replaceState(null, '', encodeState()); }catch(e){ /* embed sandbox */ }
 }
 function shareLink(){
+dcEnforceOwnerPrivacy();
 var base = '';
 try{ base = window.location.href.split('#')[0]; }catch(e){ base = ''; }
-return base + encodeState();
+/* A link made to share never carries DesertCrown preset
+   identity, whoever copies it; genetics ride as custom cats.
+   Only an owner opening an older identity hash sees names. */
+return base + encodeState(true);
 }
 function copyText(text, doneMsg){
 function fallback(){
@@ -4421,12 +4481,13 @@ navigator.clipboard.writeText(text).then(function(){ toast(doneMsg); }, fallback
 } else fallback();
 }
 function summaryForShare(){
+dcEnforceOwnerPrivacy();
 var sireName = parentDisplayName('sire'), damName = parentDisplayName('dam');
 var dbeBoth = state.sire.g.dbe === 'yes' && state.dam.g.dbe === 'yes';
 var lines = ['DesertCrown Kitten Genetics Calculator v67 - All Cats Watercolor Edition',
 sireName+' x '+damName];
 [state.sire,state.dam].forEach(function(p){
-if(p.presetId && PRESETS[p.presetId].badge)
+if(dcOwnerUnlocked() && p.presetId && PRESETS[p.presetId].badge)
 lines.push(PRESETS[p.presetId].name+': '+PRESETS[p.presetId].badge);
 });
 if(dbeBoth){
@@ -4520,7 +4581,7 @@ dcApplyEyeColors();
 renderResults();
 }
 function initCalculator(){
-if(window.location.hash) decodeState(window.location.hash);
+if(window.location.hash){ decodeState(window.location.hash); dcEnforceOwnerPrivacy(); updateHash(); }
 document.getElementById('dc-random').addEventListener('click', surpriseMe);
 var guided = document.getElementById('dc-guided-example');
 if(guided) guided.addEventListener('click', function(){
@@ -4536,7 +4597,7 @@ bmBtn.setAttribute('aria-expanded', open?'true':'false');
 });
 var bmShare=document.getElementById('dc-bookmark-share');
 if(bmShare) bmShare.addEventListener('click', function(){
-var url=window.location.href;
+var url=(typeof shareLink==='function' ? shareLink() : window.location.href);
 if(navigator.share){ navigator.share({title:'DesertCrown Kitten Color Calculator', url:url}).catch(function(){}); }
 else { copyText(url, 'Link copied — paste it anywhere to save this page'); }
 });
@@ -4595,7 +4656,7 @@ browseCats:dcBrowseCats, loadPreset:loadPreset,
 pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe,
  dcProUnlocked:dcProUnlocked, dcOwnerUnlocked:dcOwnerUnlocked, dcEnforceOwnerPrivacy:dcEnforceOwnerPrivacy, dcResetToPublicDefaults:dcResetToPublicDefaults, dcPresetCatsLoad:dcPresetCatsLoad, dcPresetCatsStore:dcPresetCatsStore,
  dcSnapshotPresetCat:dcSnapshotPresetCat, dcApplyPresetCat:dcApplyPresetCat, dcSavePresetCat:dcSavePresetCat,
- dcDeletePresetCat:dcDeletePresetCat, dcSavedPresetsHtml:dcSavedPresetsHtml};
+ dcDeletePresetCat:dcDeletePresetCat, dcCancelDeletePresetCat:dcCancelDeletePresetCat, dcSavedPresetsHtml:dcSavedPresetsHtml};
 }</script><script>
 (function(){
   var BETA_KEYS=['PRO26','DC-PRO-TEST-2026']; var OWNER_KEY='DCOWNER26';
