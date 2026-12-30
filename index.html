@@ -113,6 +113,7 @@ select,input{max-width:100%}
 .dc-saved-parent-select{box-sizing:border-box;width:100%;font-family:inherit;font-size:16px;color:var(--brown);background:#fffdf7;border:2px solid var(--gold);border-radius:12px;padding:12px 13px;min-height:50px}
 .dc-saved-name-form .dc-saved-actions{margin:10px 0 0}
 .dc-saved-name-form .dc-saved-btn{flex:1 1 130px;min-height:50px;font-size:15px}
+.dc-custom-save{margin:6px 0 10px;text-align:left}.dc-custom-save label{display:block;font-weight:bold;color:var(--brown);font-size:14.5px;margin:0 0 5px}.dc-custom-name-input{box-sizing:border-box;width:100%;font-family:inherit;font-size:18px;font-weight:bold;color:var(--brown);background:#fffdf7;border:2px solid var(--gold);border-radius:12px;padding:11px 13px;min-height:50px}.dc-custom-name-input:focus{outline:3px solid #e8cf8f;outline-offset:1px;border-color:var(--brown-2)}.dc-custom-save-btn{box-sizing:border-box;width:100%;margin-top:8px;font-family:inherit;font-size:16px;font-weight:bold;cursor:pointer;border-radius:999px;padding:13px 16px;min-height:52px;border:2px solid var(--brown-2);background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#fffaf0;box-shadow:0 3px 10px rgba(122,75,18,.28)}.dc-custom-save-btn:hover,.dc-custom-save-btn:focus-visible{background:var(--brown-2);outline:3px solid #e8cf8f;outline-offset:2px}.dc-custom-save .dc-note{margin:6px 0 0}.dc-custom-replace{margin-top:8px}
 .dc-saved-delete-warning,.dc-saved-replace-warning{background:#fff3f3;border:1.5px solid #d8a0a0;border-radius:10px;padding:9px 10px;margin-top:10px;color:#7a1f1f;font-size:13.5px;line-height:1.45}
 </style><style>.dc-pro-banner{margin:14px 4px;padding:16px 20px;text-align:center;background:linear-gradient(135deg,#fdf3df,#f7e3b8);border:5px solid #c9a227;border-radius:16px;box-shadow:0 0 0 2px #fff3d6,0 0 0 5px #8a6428,0 8px 22px rgba(122,75,18,.28),inset 0 0 0 2px rgba(201,162,39,.45);color:var(--brown)}
 .dc-pro-banner strong{display:block;font-size:clamp(17px,3vw,21px);letter-spacing:.03em}
@@ -3539,6 +3540,8 @@ state[side] = {presetId:id, edited:false,
 g:Object.assign({}, PRESETS[id].g)};
 }
 state[side].colorKey = '';
+if(!state.customCatName) state.customCatName = {sire:'',dam:''};
+state.customCatName[side] = id === 'custom' ? '' : PRESETS[id].name;
 sanitizeGenotype(side, state[side].g);
 if(!state.eyeLineNote) state.eyeLineNote = {sire:'',dam:''};
 state.eyeLineNote[side] = id === 'magic' ? 'Blue/yellow odd-eye line' : '';
@@ -3687,6 +3690,8 @@ function dcResetToPublicDefaults(){
   state.sire.know = defaultKnowledge('sire', state.sire.g, 'color');
   state.dam.know = defaultKnowledge('dam', state.dam.g, 'color');
   state.eyeLineNote = {sire:'',dam:''};
+  state.customCatName = {sire:'',dam:''};
+  state.quickSaveReplace = {sire:null,dam:null};
   state.stepOpen = {sire:true,dam:true};
   state.coiMode = 'manual'; state.manualRelationship = 'unrelated';
 }
@@ -3799,6 +3804,8 @@ function dcApplyPresetCat(side, cat, forEdit){
   if(!state.stepOpen) state.stepOpen = {sire:true,dam:true};
   state.stepOpen[side] = true;
   state.coiMode = 'auto';
+  if(!state.customCatName) state.customCatName = {sire:'',dam:''};
+  state.customCatName[side] = cat.name;
   _coancestryMemo = {};
   if(forEdit){
     if(!state.buildOpen) state.buildOpen = {sire:false,dam:false};
@@ -3894,6 +3901,112 @@ function dcSubmitPresetName(side, confirmedReplace){
   renderAll();
   toast((wasEditing ? 'Preset cat updated: ' : 'Preset cat saved: ') + name);
   return true;
+}
+function dcCustomCatName(side){
+  if(!state.customCatName) state.customCatName = {sire:'',dam:''};
+  if(state.customCatName[side]) return state.customCatName[side];
+  var p = state[side];
+  if(p.savedCatName) return p.savedCatName;
+  if(p.presetId && dcOwnerUnlocked() && PRESETS[p.presetId]) return PRESETS[p.presetId].name;
+  return side === 'sire' ? 'Custom Sire' : 'Custom Dam';
+}
+function dcQuickSaveReplaceState(){
+  if(!state.quickSaveReplace) state.quickSaveReplace = {sire:null,dam:null};
+  return state.quickSaveReplace;
+}
+function dcCustomSaveHtml(side){
+  var sex = side === 'sire' ? '\u2642 Male' : '\u2640 Female';
+  var replace = dcQuickSaveReplaceState()[side];
+  return '<div class="dc-custom-save">'
+    + '<label for="dc-' + side + '-custom-name">Cat name \u2014 type to rename</label>'
+    + '<input class="dc-custom-name-input" id="dc-' + side + '-custom-name" data-custom-name-input data-side="' + side + '" type="text" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="' + escapeHtml(dcCustomCatName(side)) + '" aria-label="' + (side === 'sire' ? 'Sire' : 'Dam') + ' cat name">'
+    + '<button type="button" class="dc-custom-save-btn" data-custom-save data-side="' + side + '">Save this custom cat \u2014 ' + sex + '</button>'
+    + (replace
+      ? '<div class="dc-saved-replace-warning dc-custom-replace" role="alert">You already have a preset cat named <b>' + escapeHtml(replace.name) + '</b>. Replace it with this cat?'
+        + '<div class="dc-saved-actions"><button type="button" class="dc-saved-btn dc-saved-btn-primary" data-custom-replace data-side="' + side + '">Replace existing</button>'
+        + '<button type="button" class="dc-saved-btn" data-custom-replace-cancel data-side="' + side + '">Cancel</button></div></div>'
+      : '<p class="dc-note">' + (dcProUnlocked()
+        ? 'Saves this color and genotype as a Pro preset cat. Parents are optional \u2014 add them later with Edit in My saved preset cats.'
+        : 'Pro preset cat. Tap save to unlock Pro, then this cat can be saved on your device.') + '</p>')
+    + '</div>';
+}
+function dcQuickSaveCustomCat(side, confirmedReplace){
+  if(!dcProUnlocked()){
+    toast('Saved preset cats are a Pro feature. Unlock Pro to save this cat.');
+    var toggle = document.getElementById('dc-pro-unlock-toggle');
+    var panel = document.getElementById('dc-pro-panel');
+    var banner = document.getElementById('dc-pro-banner');
+    if(banner && banner.scrollIntoView) banner.scrollIntoView({behavior:'smooth',block:'start'});
+    if(toggle && panel && !panel.classList.contains('show')) toggle.click();
+    return false;
+  }
+  var input = document.getElementById('dc-' + side + '-custom-name');
+  var name = String(input ? input.value : dcCustomCatName(side)).trim().replace(/\s+/g,' ').slice(0,60);
+  if(!state.customCatName) state.customCatName = {sire:'',dam:''};
+  state.customCatName[side] = name;
+  if(!name || name === 'Custom Sire' || name === 'Custom Dam'){
+    toast('Type this cat\u2019s name first, then tap Save this custom cat.');
+    if(input){ input.focus(); if(input.select) input.select(); }
+    return false;
+  }
+  var list = dcPresetCatsLoad();
+  var sameName = null;
+  list.forEach(function(c){ if(c.name.toLowerCase() === name.toLowerCase()) sameName = c; });
+  var replaceId = state[side].savedCatId || null;
+  if(sameName && sameName.id !== replaceId){
+    if(!confirmedReplace || !dcQuickSaveReplaceState()[side] || dcQuickSaveReplaceState()[side].id !== sameName.id){
+      dcQuickSaveReplaceState()[side] = {id:sameName.id, name:sameName.name};
+      renderAll();
+      var btn = document.querySelector('[data-custom-replace][data-side="' + side + '"]');
+      if(btn) btn.focus();
+      return false;
+    }
+    replaceId = sameName.id;
+  }
+  var parents = dcKnownParentsForCurrent(side);
+  var existing = replaceId ? dcFindPresetCat(replaceId) : null;
+  if(existing && !parents.sireId && !parents.damId)
+    parents = {sireId:existing.parentSireId || '', damId:existing.parentDamId || ''};
+  var record = dcSnapshotPresetCat(side, name, replaceId, parents);
+  if(replaceId) list = list.map(function(c){ return c.id === replaceId ? record : c; });
+  else list.push(record);
+  if(!dcPresetCatsStore(list)){ toast('This browser could not save the preset cat. Check private browsing or storage settings.'); return false; }
+  _coancestryMemo = {};
+  state[side].savedCatId = record.id;
+  state[side].savedCatName = record.name;
+  state[side].parentSireId = record.parentSireId;
+  state[side].parentDamId = record.parentDamId;
+  state.customCatName[side] = record.name;
+  dcQuickSaveReplaceState()[side] = null;
+  state.coiMode = 'auto';
+  renderAll();
+  toast('Preset cat saved: ' + name + ' (' + (side === 'sire' ? 'male' : 'female') + '). Parents are optional \u2014 add them later with Edit.');
+  return true;
+}
+function dcWireCustomSave(el, side){
+  var box = el.querySelector('.dc-custom-save');
+  if(!box) return;
+  var input = box.querySelector('[data-custom-name-input]');
+  if(input){
+    input.addEventListener('input', function(){
+      if(!state.customCatName) state.customCatName = {sire:'',dam:''};
+      state.customCatName[side] = input.value;
+    });
+    input.addEventListener('keydown', function(ev){
+      if(ev.key === 'Enter'){ ev.preventDefault(); dcQuickSaveCustomCat(side, false); }
+    });
+  }
+  box.addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('[data-custom-save],[data-custom-replace],[data-custom-replace-cancel]') : null;
+    if(!btn) return;
+    if(btn.hasAttribute('data-custom-save')) dcQuickSaveCustomCat(side, false);
+    else if(btn.hasAttribute('data-custom-replace')) dcQuickSaveCustomCat(side, true);
+    else {
+      dcQuickSaveReplaceState()[side] = null;
+      renderAll();
+      toast('Save cancelled. The preset cat was not saved.');
+    }
+  });
 }
 function dcSavePresetCat(side, asNew){
   return dcOpenPresetNameForm(side, asNew);
@@ -4001,7 +4114,7 @@ function dcSavedPresetsHtml(side){
       + '<button type="button" class="dc-saved-btn" data-saved-action="save-new">Save as new preset</button>'
       + '<button type="button" class="dc-saved-btn" data-saved-action="cancel-edit">Cancel edit</button></div>';
   }else{
-    html += '<p class="dc-note">Save the cat you built here and load it again any time. Tap save, then name it below.</p>'
+    html += '<p class="dc-note">Quick save is at the top of this panel: type the cat name, then tap Save this custom cat. Use Edit below to add parents later.</p>'
       + '<div class="dc-saved-actions"><button type="button" class="dc-saved-btn dc-saved-btn-primary" data-saved-action="save-new">Save this cat as preset</button></div>';
   }
   if(!list.length){
@@ -4127,8 +4240,8 @@ html += '<div class="dc-catbox">'+(presetPhoto
 presetId:p.presetId, edited:p.edited,
 dbeEyes:p.g.dbe === 'yes' ? p.g.dbeEyes : 'none',
 eyeCode:p.g.eyeCode, wb:p.g.wb}))+'</div></div><div>'
-+ '<h2>'+(side === 'sire' ? 'SIRE - Parent 1' : 'DAM - Parent 2')+'</h2>'
-+ '<div class="dc-note"><b>'+escapeHtml(title)+'</b>'+(p.edited ? ' <span class="dc-badge">edited</span>' : '')+'</div>'
++ '<h2>'+(side === 'sire' ? 'SIRE - Parent 1' : 'DAM - Parent 2')+(p.edited ? ' <span class="dc-badge">edited</span>' : '')+'</h2>'
++ dcCustomSaveHtml(side)
 + '<span class="dc-color-label">Cat color - pick a color name</span>'
 + '<select class="dc-color-select" id="dc-'+side+'-color" data-side="'+side+'" aria-label="Cat color - pick a color name" hidden>'+colorOptionsHtml(side, p.colorKey || '')+'</select>'
 + colorPickerHtml(side, p.colorKey || '')
@@ -4149,7 +4262,7 @@ html += '<p class="dc-note">Saved preset cat <b>' + escapeHtml(p.savedCatName) +
 + escapeHtml(dcParentNameById(p.parentDamId) || 'unknown dam')
 + '. Relationship and COI come from shared ancestors.</p>';
 else if(!preset)
-html += '<p class="dc-note">Custom cat - save it as a preset and add its parents to track relationship and COI.</p>';
+html += '<p class="dc-note">Custom cat - type its name above and tap Save this custom cat. Parents are optional and can be added later.</p>';
 else if(p.edited)
 html += '<p class="dc-note">Preset edited. Relationship and COI are still tracked by preset identity; trait edits change the kitten math.</p>';
 ensureKnowledge(side);
@@ -4297,6 +4410,7 @@ buildToggle.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
 buildToggle.setAttribute('aria-label', (nowOpen ? 'Minimize' : 'Show')+' build this cat menus for the '+side);
 buildToggle.innerHTML = nowOpen ? '&minus; Minimize' : '+ Show';
 });
+dcWireCustomSave(el, side);
 dcWireSavedPresets(el, side);
 el.querySelectorAll('select.dc-control-select').forEach(function(sel){
 sel.addEventListener('change', function(){
@@ -5336,7 +5450,7 @@ function openTab(tab,prefill){
  if(tab==='saved'){
    if(!unlocked()){inner.innerHTML=head('🐾 Saved Cats — Pro')+lockedHtml('Save your own preset cats and load them as sire or dam in one tap.');bindBack();bindUnlock();return}
    var cats=[];try{cats=JSON.parse(localStorage.getItem('dcPresetCats')||'[]')}catch(e){}
-   inner.innerHTML=head('🐾 Saved Cats')+'<div class="dc-cal-card">'+(cats.length?cats.map(function(c){return '<p><b>'+esc(c.name)+'</b> — '+esc(c.colorName||'')+' '+esc(c.ems||'')+'</p>'}).join(''):'<p>No saved cats yet. Use “Save this cat as preset” in Build this cat on the calculator.</p>')+'</div>';bindBack();return}
+   inner.innerHTML=head('🐾 Saved Cats')+'<div class="dc-cal-card">'+(cats.length?cats.map(function(c){return '<p><b>'+esc(c.name)+'</b> — '+esc(c.colorName||'')+' '+esc(c.ems||'')+'</p>'}).join(''):'<p>No saved cats yet. Type the cat name at the top of the Sire or Dam panel, then tap “Save this custom cat.”</p>')+'</div>';bindBack();return}
  // calendar
  if(!unlocked()){inner.innerHTML=head('📅 Kitten Calendar — Pro')+previewBanner()+lockedHtml('One master calendar for all your pairs — color-coded, pregnancy countdown, due window, milestones, weights and first-food prompts. <b>Track up to 10 pairs included with Pro.</b> Need more than 10? That will be a paid upgrade.');bindBack();bindUnlock();return}
  renderCalendar(prefill);
@@ -5622,8 +5736,8 @@ setInterval(refreshTab,1500);
 (function(){
 var TOPICS={
  color:{icon:'🎨',title:'Pick a color',sub:'Type to filter, no scrolling hunt',target:'#dc-sire-panel',steps:['Go to Step 1 — Sire or Step 2 — Dam. Both stay open.','Click inside the “Pick a color name…” box.','Start typing, like <b>chocolate</b> — every chocolate variant shows and the others disappear.','Keep typing to narrow it, like <b>black golden shaded</b>.','Tap the exact color you want. Sire list has no tortie/calico — those are girls only.']},
- preset:{icon:'🐾',title:'Save a preset cat',sub:'Pro: save your own cats',pro:true,target:'#dc-sire-panel',steps:['Pick or build the cat’s color first.','Open “Build this cat” under Sire or Dam.','Type the cat’s name where it says save as preset.','Tap Save. Next time, load that cat as Sire or Dam in one tap.','You can edit or delete saved cats anytime. They stay on your device.']},
- parents:{icon:'🌳',title:'Parents & relatedness / COI',sub:'Pro: family tree from presets',pro:true,target:'#dc-sire-panel',steps:['Save the grandparents first as preset cats.','When saving mom or dad, choose their Sire (father) and Dam (mother) from your saved cats.','Load two saved cats as Sire and Dam.','The calculator reads the family tree and shows how they are related, shared ancestors, and a COI estimate in plain words.']},
+ preset:{icon:'🐾',title:'Save a preset cat',sub:'Pro: save your own cats',pro:true,target:'#dc-sire-panel',steps:['Pick or build the cat’s color first.','At the top of the Sire or Dam panel, type the cat’s name where it says Custom Sire or Custom Dam.','Tap the big “Save this custom cat” button right under the name — no need to open Build this cat.','Next time, load that cat as Sire or Dam in one tap. Parents are optional and can be added later with Edit.','You can edit or delete saved cats anytime. They stay on your device.']},
+ parents:{icon:'🌳',title:'Parents & relatedness / COI',sub:'Pro: family tree from presets',pro:true,target:'#dc-sire-panel',steps:['Save the grandparents first as preset cats.','Save mom or dad with the big Save this custom cat button, then use Edit in My saved preset cats to choose their Sire (father) and Dam (mother) from your saved cats.','Load two saved cats as Sire and Dam.','The calculator reads the family tree and shows how they are related, shared ancestors, and a COI estimate in plain words.']},
  unlock:{icon:'🔑',title:'Unlock Pro',sub:'Email + key, once per device',target:'#dc-pro-banner',steps:['Tap “Already Pro? Unlock” in the gold Pro banner at the top.','Enter your email and your Pro key.','Tap Unlock. This device remembers Pro — no account or password.','Pro adds saved preset cats, parents/COI, and the Kitten Calendar.']},
  calendar:{icon:'📅',title:'Kitten Calendar & litter',sub:'Pro: due dates, weights, reports',pro:true,target:'#dc-calendar-module',action:'calendar',steps:['Unlock Pro, then tap Kitten Calendar at the top — or “Save this pairing to Kitten Calendar” under your results.','Choose Planning from mating, or Already born. Only that one date is needed.','Start typing the sire/dam name or tap ▼ to pick a preset cat — its color and parents pull in, and picking both presets attaches predicted kitten colors. Typing a brand-new name still works.','When kittens arrive, enter how many were born.','For each kitten: name, sex, and pick the color from the predicted colors for those parents.','Log weights in grams and tick milestones like eyes open, first food, vet visit, weaned.','Open a kitten’s report and Print / Save PDF to show new owners.']},
  reverse:{icon:'🧬',title:'Reverse Genetics',sub:'Coming to Pro',pro:true,target:'#dc-calendar-module',action:'reverse',steps:['Reverse Genetics is coming to DesertCrown Pro.','You will enter the kitten colors a pair actually produced.','It works backwards to what mom and dad must carry — proven, likely, or ruled out.','Tap the Reverse Genetics tab at the top to see the preview.']}
