@@ -9,6 +9,7 @@ nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px;back
 nav a{color:#14264c;text-decoration:none;border:1px solid #c9a227;border-radius:999px;padding:7px 12px;background:#fffdf7;font-size:14px}
 main{max-width:920px;margin:auto;padding:16px}
 .modes{display:flex;gap:10px;justify-content:center;margin:10px 0 16px;flex-wrap:wrap}
+.switchConfirm{max-width:640px;margin:0 auto 16px;background:#fff3cd;border:2px solid #c9a227;border-radius:18px;padding:14px 16px;text-align:center;font-weight:bold;box-shadow:0 6px 20px #0002}.switchConfirm p{margin:0 0 10px}.switchConfirm .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 button{font:inherit;cursor:pointer;border-radius:999px;border:2px solid #c9a227;padding:11px 18px;background:#fff;color:#14264c;font-weight:bold}
 button.active,button.primary{background:#14264c;color:#f2d67c}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -26,7 +27,8 @@ footer{text-align:center;padding:24px}.controls{display:flex;gap:10px;justify-co
 <header><div>👑 DesertCrown Cattery</div><h1>Decode the <em>EMS</em></h1><p class="sub">One cat. Every code. Get them all right to unlock the next cat.</p></header>
 <nav><a href="https://www.desertcrowncattery.com/">Home</a><a href="https://www.desertcrowncattery.com/home/kitten-calculator">Kitten Calculator</a><a href="https://www.desertcrowncattery.com/home/genetics-series">Genetics Series</a><a href="https://www.desertcrowncattery.com/home/find-the-cat">Find the Cat</a><a href="https://www.desertcrowncattery.com/home/decode-ems">Decode EMS</a></nav>
 <main>
-<div class="modes"><button id="modeEms" class="active">🔤 Decode EMS</button><button id="modeColor">🎨 Select the Color</button><button id="soundToggle" type="button" aria-pressed="false" title="Turn the correct-answer chime on or off">🔊 Sound on</button></div>
+<div class="modes"><button id="modeEms" type="button" class="active" aria-pressed="true">🔤 Decode EMS</button><button id="modeColor" type="button" aria-pressed="false">🎨 Select the Color</button><button id="soundToggle" type="button" aria-pressed="false" title="Turn the correct-answer chime on or off">🔊 Sound on</button></div>
+<div id="switchConfirm" class="switchConfirm" hidden role="alertdialog" aria-labelledby="switchConfirmText"><p id="switchConfirmText"></p><div class="row"><button id="switchYes" type="button" class="primary">Yes, switch</button><button id="switchNo" type="button">Cancel — keep my streak</button></div></div>
 <div class="controls"><label>Level<select id="level"><option value="beginner">🌱 Beginner</option><option value="intermediate" selected>⭐ Intermediate</option><option value="expert">👑 Expert</option></select></label><label>Timer<select id="timerSel"><option value="0">Off</option><option value="60">60 seconds</option><option value="30">30 seconds</option><option value="15">15 seconds</option></select></label><button id="dailyBtn" type="button">📅 Daily Cat</button><button id="shareBtn" type="button">📣 Share my best streak</button></div>
 <div class="score"><span>Score: <b id="score">0</b></span><span>Streak: <b id="streak">0</b></span><span>Best streak: <b id="bestStreak">0</b></span><span>Cat: <b id="round">1</b></span><span id="timerWrap" hidden>Time: <b id="timer">--</b></span></div>
 <div id="dailyBadge"></div>
@@ -85,7 +87,7 @@ function render(){locked=false;$("next").disabled=true;$("check").disabled=false
   document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{document.querySelectorAll(".choice").forEach(x=>x.classList.remove("active"));b.classList.add("active");b.dataset.sel=1;document.querySelectorAll(".choice").forEach(x=>{if(x!==b)delete x.dataset.sel})});
  }startTimer()}
 function check(){if(locked)return;
- if(mode==="ems"){let sels=[...document.querySelectorAll("select")];if(sels.some(s=>!s.value)){$("msg").textContent="Choose an answer for every code first.";return}
+ if(mode==="ems"){let sels=[...document.querySelectorAll("#game select[data-answer]")];if(sels.some(s=>!s.value)){$("msg").textContent="Choose an answer for every code first.";return}
   let all=true;sels.forEach(s=>{let ok=s.value===s.dataset.answer;s.className=ok?"right":"wrong";if(!ok)all=false});
   if(all){win("🎉 All codes correct! This is "+cat.name+" ("+cat.ems+").")}else{saveBests();streak=0;$("streak").textContent=0;$("msg").textContent="Not yet — the red ones need another try. The next cat stays locked until every code is right."}
  }else{let sel=document.querySelector('.choice[data-sel="1"]');if(!sel){$("msg").textContent="Select a color first.";return}
@@ -93,9 +95,13 @@ function check(){if(locked)return;
  }}
 function win(text){playChime();stopTimer();locked=true;let pts=level==="expert"?30:level==="intermediate"?20:10;if(timerSecs&&timeLeft>0)pts+=Math.ceil(timeLeft/5);if(isDaily){let d=new Date(),key=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();if(store.get("dcDecodeDailyDone","")!==key){pts+=25;store.set("dcDecodeDailyDone",key);text+=" 📅 Daily Cat complete (+25 bonus)!"}else text+=" 📅 Daily Cat complete!"}score+=pts;streak++;correctCount++;saveBests();text+=" +"+pts+" points.";$("score").textContent=score;$("streak").textContent=streak;$("msg").textContent=text;$("emsBox").textContent=cat.ems;$("next").disabled=false;$("check").disabled=true}
 $("check").onclick=check;$("next").onclick=()=>{pickCat();render()};
-function setMode(nextMode){if(nextMode===mode)return;if(streak>0||score>0){if(!confirm("Are you sure? Switching modes will reset your streak and score."))return;saveBests();score=0;streak=0;round=0;used=[];correctCount=0;mode=nextMode;$("modeEms").classList.toggle("active",mode==="ems");$("modeColor").classList.toggle("active",mode==="color");pickCat();render();return}mode=nextMode;$("modeEms").classList.toggle("active",mode==="ems");$("modeColor").classList.toggle("active",mode==="color");render()}
+let pendingMode=null;
+function applyMode(nextMode,resetRun){pendingMode=null;$("switchConfirm").hidden=true;if(resetRun){saveBests();score=0;streak=0;round=0;used=[];correctCount=0}mode=nextMode;$("modeEms").classList.toggle("active",mode==="ems");$("modeColor").classList.toggle("active",mode==="color");$("modeEms").setAttribute("aria-pressed",mode==="ems"?"true":"false");$("modeColor").setAttribute("aria-pressed",mode==="color"?"true":"false");if(resetRun)pickCat();render();$("msg").textContent=mode==="ems"?"🔤 Decode EMS — choose the right meaning for every code.":"🎨 Select the Color — look at the cat and pick its color."}
+function setMode(nextMode){if(nextMode===mode){$("switchConfirm").hidden=true;pendingMode=null;return}if(streak>0||score>0){pendingMode=nextMode;$("switchConfirmText").textContent="Are you sure? Switching to "+(nextMode==="ems"?"Decode EMS":"Select the Color")+" will reset your streak ("+streak+") and score ("+score+").";$("switchConfirm").hidden=false;if($("switchConfirm").scrollIntoView)$("switchConfirm").scrollIntoView({block:"nearest",behavior:"smooth"});return}applyMode(nextMode,false)}
 $("modeEms").onclick=()=>setMode("ems");
 $("modeColor").onclick=()=>setMode("color");
+$("switchYes").onclick=()=>{if(pendingMode)applyMode(pendingMode,true)};
+$("switchNo").onclick=()=>{pendingMode=null;$("switchConfirm").hidden=true;$("msg").textContent="Okay — staying here. Your streak and score are safe."};
 let lastSoundTap=0;$("soundToggle").onclick=()=>{unlockAudio();const now=Date.now();if(muted){muted=false;try{localStorage.setItem("dcDecodeEmsMuted","0")}catch(e){}updateSoundToggle();playChime();lastSoundTap=now;return}if(now-lastSoundTap<3000){muted=true;try{localStorage.setItem("dcDecodeEmsMuted","1")}catch(e){}updateSoundToggle();lastSoundTap=0;return}lastSoundTap=now;playChime();if(!$("msg").textContent)$("msg").textContent="🔊 Sound test — tap Sound again within 3 seconds to mute."};
 $("level").onchange=e=>{level=e.target.value;used=[];pickCat();render();$("msg").textContent="Level: "+level+" — "+levelPool().length+" cats in this level."};
 $("timerSel").onchange=()=>startTimer();
