@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nadinesinn111.github.io/KittenColorCalculator/sitemap.xml
