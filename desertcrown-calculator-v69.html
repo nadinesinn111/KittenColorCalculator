@@ -114,6 +114,20 @@ select,input{max-width:100%}
 .dc-saved-name-form .dc-saved-actions{margin:10px 0 0}
 .dc-saved-name-form .dc-saved-btn{flex:1 1 130px;min-height:50px;font-size:15px}
 .dc-custom-save{margin:6px 0 10px;text-align:left}.dc-custom-save label{display:block;font-weight:bold;color:var(--brown);font-size:14.5px;margin:0 0 5px}.dc-custom-name-input{box-sizing:border-box;width:100%;font-family:inherit;font-size:18px;font-weight:bold;color:var(--brown);background:#fffdf7;border:2px solid var(--gold);border-radius:12px;padding:11px 13px;min-height:50px}.dc-custom-name-input:focus{outline:3px solid #e8cf8f;outline-offset:1px;border-color:var(--brown-2)}.dc-custom-save-btn{box-sizing:border-box;width:100%;margin-top:8px;font-family:inherit;font-size:16px;font-weight:bold;cursor:pointer;border-radius:999px;padding:13px 16px;min-height:52px;border:2px solid var(--brown-2);background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#fffaf0;box-shadow:0 3px 10px rgba(122,75,18,.28)}.dc-custom-save-btn:hover,.dc-custom-save-btn:focus-visible{background:var(--brown-2);outline:3px solid #e8cf8f;outline-offset:2px}.dc-custom-save .dc-note{margin:6px 0 0}.dc-custom-replace{margin-top:8px}
+
+.dc-preset-thumb{width:54px;height:54px;flex:0 0 54px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);background:var(--cream)}
+.dc-preset-thumb-fallback{display:inline-flex;align-items:center;justify-content:center;font-size:26px}
+.dc-saved-item{display:flex;gap:10px}.dc-saved-main{flex:1;min-width:0}
+.dc-status-pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:bold;margin-left:6px;vertical-align:middle}
+.dc-status-active{background:#eaf5ea;color:#1e4a23;border:1px solid #7db383}.dc-status-reference{background:#fff3d6;color:#6b4a00;border:1px solid #d9a441}
+.dc-photo-row{display:flex;gap:10px;align-items:center;margin-top:10px;background:#fff8ea;border:1.5px dashed #d9b96a;border-radius:12px;padding:9px}
+.dc-photo-row .dc-preset-thumb{width:46px;height:46px;flex-basis:46px}.dc-photo-actions{flex:1;min-width:0}
+.dc-photo-label{display:inline-block;font-weight:bold;cursor:pointer;border:2px solid var(--gold);background:var(--cream);color:var(--brown);border-radius:999px;padding:8px 13px;min-height:40px}
+.dc-photo-input{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.dc-status-toggle{display:flex;gap:7px;margin-top:9px}.dc-status-toggle button{flex:1;font-family:inherit;font-weight:bold;cursor:pointer;border-radius:12px;padding:10px 8px;border:2px solid var(--gold);background:#fffdf7;color:var(--brown);min-height:48px}
+.dc-status-toggle button[aria-pressed="true"]{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#fffaf0;border-color:var(--brown-2)}
+.dc-status-toggle small{display:block;font-weight:600;font-size:11.5px;margin-top:2px}
+.dc-limit-msg{background:#fff3f3;border:2px solid #c98a8a;color:#7a1f1f;border-radius:12px;padding:10px;margin-top:9px;font-weight:bold;line-height:1.45}
 .dc-saved-delete-warning,.dc-saved-replace-warning{background:#fff3f3;border:1.5px solid #d8a0a0;border-radius:10px;padding:9px 10px;margin-top:10px;color:#7a1f1f;font-size:13.5px;line-height:1.45}
 </style><style>.dc-pro-banner{margin:14px 4px;padding:16px 20px;text-align:center;background:linear-gradient(135deg,#fdf3df,#f7e3b8);border:5px solid #c9a227;border-radius:16px;box-shadow:0 0 0 2px #fff3d6,0 0 0 5px #8a6428,0 8px 22px rgba(122,75,18,.28),inset 0 0 0 2px rgba(201,162,39,.45);color:var(--brown)}
 .dc-pro-banner strong{display:block;font-size:clamp(17px,3vw,21px);letter-spacing:.03em}
@@ -589,6 +603,7 @@ if(!nodeId) return {sire:null, dam:null};
 var id = String(nodeId);
 if(id.indexOf('owner:') === 0) id = id.slice(6);
 if(PRESETS[id]){
+try{var _ov=JSON.parse(dcStorageGet('dcOwnerPresetOverrides')||'{}')[id];if(_ov&&(_ov.parentSireId!==undefined||_ov.parentDamId!==undefined))return {sire:_ov.parentSireId||null,dam:_ov.parentDamId||null};}catch(e){}
 var p = PRESETS[id].parents || {};
 return {sire:p.sire ? dcPedigreeNodeForPreset(p.sire) : null,
 dam:p.dam ? dcPedigreeNodeForPreset(p.dam) : null};
@@ -3542,6 +3557,9 @@ g:Object.assign({}, PRESETS[id].g)};
 state[side].colorKey = '';
 if(!state.customCatName) state.customCatName = {sire:'',dam:''};
 state.customCatName[side] = id === 'custom' ? '' : PRESETS[id].name;
+if(!state.customPhoto)state.customPhoto={sire:undefined,dam:undefined};
+if(!state.customStatus)state.customStatus={sire:undefined,dam:undefined};
+state.customPhoto[side]=undefined;state.customStatus[side]='active';
 sanitizeGenotype(side, state[side].g);
 if(!state.eyeLineNote) state.eyeLineNote = {sire:'',dam:''};
 state.eyeLineNote[side] = id === 'magic' ? 'Blue/yellow odd-eye line' : '';
@@ -3569,6 +3587,9 @@ return;
 }
 state[side] = {presetId:null, edited:false, colorKey:key,
 g:genotypeFromColorKey(key, side)};
+if(!state.customPhoto)state.customPhoto={sire:undefined,dam:undefined};
+if(!state.customStatus)state.customStatus={sire:undefined,dam:undefined};
+state.customPhoto[side]=undefined;state.customStatus[side]='active';
 sanitizeGenotype(side, state[side].g);
 if(!state.eyeLineNote) state.eyeLineNote = {sire:'',dam:''};
 state.eyeLineNote[side] = '';
@@ -3692,6 +3713,7 @@ function dcResetToPublicDefaults(){
   state.eyeLineNote = {sire:'',dam:''};
   state.customCatName = {sire:'',dam:''};
   state.quickSaveReplace = {sire:null,dam:null};
+  state.customPhoto={sire:undefined,dam:undefined};state.customStatus={sire:undefined,dam:undefined};state.presetLimitMsg={sire:'',dam:''};
   state.stepOpen = {sire:true,dam:true};
   state.coiMode = 'manual'; state.manualRelationship = 'unrelated';
 }
@@ -3704,6 +3726,91 @@ function dcPresetCatsLoad(){
   }catch(e){ return []; }
 }
 function dcPresetCatsStore(list){ return dcStorageSet('dcPresetCats', JSON.stringify(list)); }
+
+var DC_ACTIVE_PRESET_LIMIT=10;
+function dcPresetStatus(cat){
+  var v=cat&&cat.status;
+  return (v==='reference'||v==='ancestor'||v==='retired'||v==='not-current')?'reference':'active';
+}
+function dcPresetStatusLabel(cat){return dcPresetStatus(cat)==='active'?'Active breeding cat':'Family-tree / reference cat';}
+function dcActivePresetCount(list,excludeId){
+  return (list||dcPresetCatsLoad()).filter(function(c){return c.id!==excludeId&&dcPresetStatus(c)==='active';}).length;
+}
+function dcPresetLimitBlocked(list,replaceId,status){
+  if(dcOwnerUnlocked()) return false; /* owner page is not capped */
+  if(status!=='active') return false;
+  return dcActivePresetCount(list,replaceId)>=DC_ACTIVE_PRESET_LIMIT;
+}
+function dcPresetLimitMessage(){
+  return 'Pro includes 10 active breeding cats, and you already have 10. Save this cat as a Family-tree / reference cat instead — reference cats are unlimited (retired cats, pets, ancestors, or an old male still alive generations later) — or upgrade when DesertCrown opens more active-cat slots.';
+}
+function dcValidPhotoDataUrl(v){
+  return typeof v==='string'&&v.length<190000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+}
+function dcOwnerPresetOverrides(){
+  try{var o=JSON.parse(dcStorageGet('dcOwnerPresetOverrides')||'{}');return o&&typeof o==='object'?o:{};}catch(e){return {};}
+}
+function dcSystemPhotoForCat(cat){
+  if(!cat) return '';
+  if(dcValidPhotoDataUrl(cat.photoDataUrl)) return cat.photoDataUrl;
+  if(cat.presetId&&PRESET_PHOTOS[cat.presetId]) return PRESET_PHOTOS[cat.presetId];
+  if(cat.source==='owner'&&cat.id&&PRESET_PHOTOS[cat.id]) return PRESET_PHOTOS[cat.id];
+  if(cat.colorKey&&CAT_PHOTOS[cat.colorKey]) return CAT_PHOTOS[cat.colorKey];
+  if(cat.ems){
+    for(var i=0;i<COLOR_CATS.length;i++) if(COLOR_CATS[i].ems===cat.ems&&CAT_PHOTOS[COLOR_CATS[i].key]) return CAT_PHOTOS[COLOR_CATS[i].key];
+  }
+  return '';
+}
+function dcPresetThumbHtml(cat,cls){
+  var src=dcSystemPhotoForCat(cat);
+  var own=dcValidPhotoDataUrl(cat&&cat.photoDataUrl);
+  if(src) return '<img class="dc-preset-thumb '+(cls||'')+'" src="'+src+'" alt="'+escapeHtml((cat&&cat.name)||'Cat')+(own?' actual photo':' watercolor')+'">';
+  return '<span class="dc-preset-thumb dc-preset-thumb-fallback '+(cls||'')+'" aria-hidden="true">🐱</span>';
+}
+function dcResizePresetPhotoFile(file,cb){
+  if(!file||!/^image\//.test(file.type||'')){cb(null,'Choose an image file for the cat photo.');return;}
+  if(file.size>20*1024*1024){cb(null,'That photo is over 20 MB. Choose a smaller photo.');return;}
+  var url=null;
+  function done(img,w,h){
+    try{
+      var sizes=[[240,.72],[192,.62],[160,.54],[128,.48]];
+      for(var i=0;i<sizes.length;i++){
+        var size=sizes[i][0],canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+        var ctx=canvas.getContext('2d');var side=Math.min(w,h),sx=(w-side)/2,sy=(h-side)/2;
+        ctx.fillStyle='#fffaf0';ctx.fillRect(0,0,size,size);ctx.drawImage(img,sx,sy,side,side,0,0,size,size);
+        var out=canvas.toDataURL('image/jpeg',sizes[i][1]);
+        if(out.length<150000){if(url)URL.revokeObjectURL(url);cb(out,null);return;}
+      }
+      if(url)URL.revokeObjectURL(url);cb(null,'That photo could not be shrunk small enough for device storage.');
+    }catch(e){if(url)URL.revokeObjectURL(url);cb(null,'That photo could not be read. Try a JPG or PNG.');}
+  }
+  if(window.createImageBitmap){
+    createImageBitmap(file).then(function(bmp){done(bmp,bmp.width,bmp.height);}).catch(function(){fallback();});
+  }else fallback();
+  function fallback(){
+    url=URL.createObjectURL(file);var img=new Image();
+    img.onload=function(){done(img,img.naturalWidth,img.naturalHeight);};
+    img.onerror=function(){URL.revokeObjectURL(url);cb(null,'That photo could not be read. Try a JPG or PNG.');};
+    img.src=url;
+  }
+}
+function dcUpdatePresetCatFields(id,fields){
+  var list=dcPresetCatsLoad(),found=null;
+  list=list.map(function(c){if(c.id===id){found=Object.assign({},c,fields,{updatedAt:new Date().toISOString()});return found;}return c;});
+  if(!found) return null;
+  if(fields.status==='active'&&dcPresetLimitBlocked(dcPresetCatsLoad(),id,'active')) return 'limit';
+  if(!dcPresetCatsStore(list)) return false;
+  _coancestryMemo={};
+  ['sire','dam'].forEach(function(side){
+    if(state[side]&&state[side].savedCatId===id){
+      if(!state.customPhoto)state.customPhoto={sire:undefined,dam:undefined};
+      if(!state.customStatus)state.customStatus={sire:undefined,dam:undefined};
+      state.customPhoto[side]=found.photoDataUrl||'';state.customStatus[side]=dcPresetStatus(found);
+      state[side].parentSireId=found.parentSireId||'';state[side].parentDamId=found.parentDamId||'';
+    }
+  });
+  return found;
+}
 function dcSavedEditState(){
   if(!state.savedPresetEdit) state.savedPresetEdit = {sire:null,dam:null};
   if(!state.savedPresetDraftName) state.savedPresetDraftName = {sire:'',dam:''};
@@ -3746,7 +3853,12 @@ function dcSnapshotPresetCat(side, name, id, parents){
   var parentSireId = parents.sireId || '', parentDamId = parents.damId || '';
   if(parentSireId === id) parentSireId = '';
   if(parentDamId === id) parentDamId = '';
+  var existingRecord=id?dcFindPresetCat(id):null;
+  var status=(state.customStatus&&state.customStatus[side])||(existingRecord?dcPresetStatus(existingRecord):'active');
+  var photo=(state.customPhoto&&state.customPhoto[side]!==undefined)?state.customPhoto[side]:(existingRecord?(existingRecord.photoDataUrl||''):'');
   return {
+    status: status==='reference'?'reference':'active',
+    photoDataUrl: dcValidPhotoDataUrl(photo)?photo:'',
     parentSireId: parentSireId,
     parentSireName: dcParentNameById(parentSireId),
     parentDamId: parentDamId,
@@ -3806,6 +3918,9 @@ function dcApplyPresetCat(side, cat, forEdit){
   state.coiMode = 'auto';
   if(!state.customCatName) state.customCatName = {sire:'',dam:''};
   state.customCatName[side] = cat.name;
+  if(!state.customPhoto) state.customPhoto={sire:undefined,dam:undefined};
+  if(!state.customStatus) state.customStatus={sire:undefined,dam:undefined};
+  state.customPhoto[side]=cat.photoDataUrl||''; state.customStatus[side]=dcPresetStatus(cat);
   _coancestryMemo = {};
   if(forEdit){
     if(!state.buildOpen) state.buildOpen = {sire:false,dam:false};
@@ -3838,6 +3953,7 @@ function dcOpenPresetNameForm(side, asNew){
     value: suggested,
     parentSireId: knownParents.sireId || '',
     parentDamId: knownParents.damId || '',
+    status: existing?dcPresetStatus(existing):((state.customStatus&&state.customStatus[side])||'active'),
     replaceId: null,
     replaceName: ''
   };
@@ -3880,6 +3996,9 @@ function dcSubmitPresetName(side, confirmedReplace){
     }
     replaceId = sameName.id;
   }
+  if(dcPresetLimitBlocked(list,replaceId,form.status||'active')){toast(dcPresetLimitMessage());return false;}
+  if(!state.customStatus)state.customStatus={sire:undefined,dam:undefined};
+  state.customStatus[side]=form.status||'active';
   var record = dcSnapshotPresetCat(side, name, replaceId,
     {sireId:form.parentSireId || '', damId:form.parentDamId || ''});
   if(replaceId){
@@ -3917,16 +4036,36 @@ function dcQuickSaveReplaceState(){
 function dcCustomSaveHtml(side){
   var sex = side === 'sire' ? '\u2642 Male' : '\u2640 Female';
   var replace = dcQuickSaveReplaceState()[side];
+  if(!state.customStatus)state.customStatus={sire:undefined,dam:undefined};
+  if(!state.customPhoto)state.customPhoto={sire:undefined,dam:undefined};
+  var saved=state[side].savedCatId?dcFindPresetCat(state[side].savedCatId):null;
+  var status=state.customStatus[side]||(saved?dcPresetStatus(saved):'active');
+  var photo=state.customPhoto[side]!==undefined?state.customPhoto[side]:(saved?(saved.photoDataUrl||''):'');
+  var list=dcPresetCatsLoad(),activeCount=dcActivePresetCount(list,saved?saved.id:null);
+  var limitMsg=state.presetLimitMsg&&state.presetLimitMsg[side];
+  var thumb=dcValidPhotoDataUrl(photo)
+    ? '<img class="dc-preset-thumb" src="'+photo+'" alt="Actual cat photo thumbnail">'
+    : '<span class="dc-preset-thumb dc-preset-thumb-fallback" aria-hidden="true">🐱</span>';
   return '<div class="dc-custom-save">'
     + '<label for="dc-' + side + '-custom-name">Cat name \u2014 type to rename</label>'
     + '<input class="dc-custom-name-input" id="dc-' + side + '-custom-name" data-custom-name-input data-side="' + side + '" type="text" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="' + escapeHtml(dcCustomCatName(side)) + '" aria-label="' + (side === 'sire' ? 'Sire' : 'Dam') + ' cat name">'
+    + '<div class="dc-status-toggle" role="group" aria-label="Preset cat status">'
+    + '<button type="button" data-custom-status="active" data-side="'+side+'" aria-pressed="'+(status==='active')+'">Active breeding cat<small>'+(dcOwnerUnlocked()?'Owner page — no cap':'10 included with Pro · '+activeCount+'/10 used')+'</small></button>'
+    + '<button type="button" data-custom-status="reference" data-side="'+side+'" aria-pressed="'+(status==='reference')+'">Family-tree / reference cat<small>Unlimited — retired, pet, ancestor, old male</small></button></div>'
+    + '<div class="dc-photo-row">'+thumb+'<div class="dc-photo-actions">'
+    + '<label class="dc-photo-label" for="dc-'+side+'-photo-input">'+(photo?'Replace actual cat photo':'📷 Add actual cat photo (optional)')+'</label>'
+    + '<input class="dc-photo-input" id="dc-'+side+'-photo-input" data-custom-photo-input data-side="'+side+'" type="file" accept="image/*">'
+    + (photo?' <button type="button" class="dc-saved-btn" data-custom-photo-remove data-side="'+side+'">Remove photo</button>':'')
+    + '<p class="dc-note">No photo? The DesertCrown watercolor cat stays. A photo is shrunk to a tiny thumbnail and saved <b>only on this device/browser</b> — clearing browser data can remove it.</p>'
+    + '</div></div>'
     + '<button type="button" class="dc-custom-save-btn" data-custom-save data-side="' + side + '">Save this custom cat \u2014 ' + sex + '</button>'
+    + (limitMsg?'<div class="dc-limit-msg" role="alert">'+escapeHtml(limitMsg)+'</div>':'')
     + (replace
       ? '<div class="dc-saved-replace-warning dc-custom-replace" role="alert">You already have a preset cat named <b>' + escapeHtml(replace.name) + '</b>. Replace it with this cat?'
         + '<div class="dc-saved-actions"><button type="button" class="dc-saved-btn dc-saved-btn-primary" data-custom-replace data-side="' + side + '">Replace existing</button>'
         + '<button type="button" class="dc-saved-btn" data-custom-replace-cancel data-side="' + side + '">Cancel</button></div></div>'
       : '<p class="dc-note">' + (dcProUnlocked()
-        ? 'Saves this color and genotype as a Pro preset cat. Parents are optional \u2014 add them later with Edit in My saved preset cats.'
+        ? 'Saves this color and genotype as a Pro preset cat. Parents are optional \u2014 add them later with Edit or in the Family Tree.'
         : 'Pro preset cat. Tap save to unlock Pro, then this cat can be saved on your device.') + '</p>')
     + '</div>';
 }
@@ -3967,6 +4106,12 @@ function dcQuickSaveCustomCat(side, confirmedReplace){
   var existing = replaceId ? dcFindPresetCat(replaceId) : null;
   if(existing && !parents.sireId && !parents.damId)
     parents = {sireId:existing.parentSireId || '', damId:existing.parentDamId || ''};
+  var saveStatus=(state.customStatus&&state.customStatus[side])||(existing?dcPresetStatus(existing):'active');
+  if(dcPresetLimitBlocked(list,replaceId,saveStatus)){
+    if(!state.presetLimitMsg)state.presetLimitMsg={sire:'',dam:''};
+    state.presetLimitMsg[side]=dcPresetLimitMessage();renderAll();toast('10 active breeding cats already saved. Choose Family-tree / reference cat — those are unlimited.');return false;
+  }
+  if(state.presetLimitMsg)state.presetLimitMsg[side]='';
   var record = dcSnapshotPresetCat(side, name, replaceId, parents);
   if(replaceId) list = list.map(function(c){ return c.id === replaceId ? record : c; });
   else list.push(record);
@@ -3996,7 +4141,27 @@ function dcWireCustomSave(el, side){
       if(ev.key === 'Enter'){ ev.preventDefault(); dcQuickSaveCustomCat(side, false); }
     });
   }
+  var photoInput=box.querySelector('[data-custom-photo-input]');
+  if(photoInput)photoInput.addEventListener('change',function(){
+    var file=photoInput.files&&photoInput.files[0];if(!file)return;
+    dcResizePresetPhotoFile(file,function(dataUrl,err){
+      if(err){toast(err);return;}
+      if(!state.customPhoto)state.customPhoto={sire:undefined,dam:undefined};
+      state.customPhoto[side]=dataUrl;renderAll();
+      toast('Actual cat photo thumbnail ready ('+Math.max(1,Math.round(dataUrl.length/1024))+' KB) — tap Save this custom cat to keep it on this device.');
+    });
+  });
   box.addEventListener('click', function(ev){
+    var statusBtn=ev.target.closest?ev.target.closest('[data-custom-status]'):null;
+    if(statusBtn){
+      if(!state.customStatus)state.customStatus={sire:undefined,dam:undefined};
+      state.customStatus[side]=statusBtn.getAttribute('data-custom-status');
+      if(state.presetLimitMsg)state.presetLimitMsg[side]='';renderAll();return;
+    }
+    if(ev.target.closest&&ev.target.closest('[data-custom-photo-remove]')){
+      if(!state.customPhoto)state.customPhoto={sire:undefined,dam:undefined};
+      state.customPhoto[side]='';renderAll();toast('Photo removed — the DesertCrown watercolor will show after you save.');return;
+    }
     var btn = ev.target.closest ? ev.target.closest('[data-custom-save],[data-custom-replace],[data-custom-replace-cancel]') : null;
     if(!btn) return;
     if(btn.hasAttribute('data-custom-save')) dcQuickSaveCustomCat(side, false);
@@ -4086,7 +4251,7 @@ function dcSavedPresetsHtml(side){
   var editingCat = editingId ? dcFindPresetCat(editingId) : null;
   var nameForm = dcSavedNameFormState()[side];
   var list = dcPresetCatsLoad();
-  var html = '<div class="dc-saved-presets"><h4>My saved preset cats</h4>';
+  var html = '<div class="dc-saved-presets"><h4>My saved preset cats</h4><p class="dc-note"><b>'+dcActivePresetCount(list,null)+' / 10 active breeding cats</b> included with Pro. Family-tree / reference cats are unlimited.</p>';
   if(nameForm){
     var formTitle = nameForm.editingId ? 'Confirm or change this preset cat\'s name' : 'Name this preset cat';
     html += '<div class="dc-saved-name-form">'
@@ -4098,7 +4263,11 @@ function dcSavedPresetsHtml(side){
       + '<label for="dc-' + side + '-parent-dam" style="margin-top:12px">Dam (mother) \u2014 optional</label>'
       + '<select class="dc-saved-parent-select" id="dc-' + side + '-parent-dam" data-saved-parent="dam" data-side="' + side + '">'
       + dcParentOptionsHtml('dam', nameForm.parentDamId || '', nameForm.editingId) + '</select>'
-      + '<p class="dc-note">Add parents if you know them. Pairing relationship and COI are estimated from shared ancestors. Leave unknown if you do not know.</p>'
+      + '<label for="dc-' + side + '-preset-status" style="margin-top:12px">Cat status</label>'
+      + '<select class="dc-saved-parent-select" id="dc-' + side + '-preset-status" data-saved-status data-side="' + side + '">'
+      + '<option value="active"'+((nameForm.status||'active')==='active'?' selected':'')+'>Active breeding cat — 10 included with Pro</option>'
+      + '<option value="reference"'+(nameForm.status==='reference'?' selected':'')+'>Family-tree / reference cat — unlimited</option></select>'
+      + '<p class="dc-note">Reference cats can be retired cats, pets, ancestors, or an old male still alive generations later. Add parents if you know them. Pairing relationship and COI are estimated from shared ancestors. Leave unknown if you do not know.</p>'
       + (nameForm.replaceId
         ? '<div class="dc-saved-replace-warning">You already have a preset cat named <b>' + escapeHtml(nameForm.replaceName) + '</b>. Replace it with this cat?</div>'
           + '<div class="dc-saved-actions"><button type="button" class="dc-saved-btn dc-saved-btn-primary" data-saved-action="replace-name" data-side="' + side + '">Replace existing</button>'
@@ -4123,7 +4292,7 @@ function dcSavedPresetsHtml(side){
     html += '<div class="dc-saved-list">';
     var deletePendingId = dcSavedDeleteState()[side];
     list.forEach(function(cat){
-      html += '<div class="dc-saved-item"><b>' + escapeHtml(cat.name) + '</b>'
+      html += '<div class="dc-saved-item">' + dcPresetThumbHtml(cat) + '<div class="dc-saved-main"><b>' + escapeHtml(cat.name) + '</b><span class="dc-status-pill '+(dcPresetStatus(cat)==='active'?'dc-status-active':'dc-status-reference')+'">'+dcPresetStatusLabel(cat)+'</span>'
         + '<span class="dc-saved-meta">' + escapeHtml(cat.colorName || '') + (cat.ems ? ' &middot; ' + escapeHtml(cat.ems) : '')
         + ' &middot; saved as ' + (cat.side === 'sire' ? 'sire' : 'dam')
         + ((cat.parentSireName || cat.parentDamName)
@@ -4140,9 +4309,13 @@ function dcSavedPresetsHtml(side){
             + '<button type="button" class="dc-saved-btn" data-saved-action="load-sire" data-id="' + escapeHtml(cat.id) + '">Load as Sire</button>'
             + '<button type="button" class="dc-saved-btn" data-saved-action="load-dam" data-id="' + escapeHtml(cat.id) + '">Load as Dam</button>'
             + '<button type="button" class="dc-saved-btn" data-saved-action="edit" data-id="' + escapeHtml(cat.id) + '">Edit</button>'
+            + '<button type="button" class="dc-saved-btn" data-saved-action="toggle-status" data-id="' + escapeHtml(cat.id) + '">' + (dcPresetStatus(cat)==='active'?'Mark reference':'Mark active') + '</button>'
+            + '<label class="dc-photo-label" for="dc-photo-' + side + '-' + escapeHtml(cat.id) + '">' + (cat.photoDataUrl?'Replace photo':'📷 Add photo') + '</label>'
+            + '<input class="dc-photo-input" id="dc-photo-' + side + '-' + escapeHtml(cat.id) + '" data-saved-photo-input data-id="' + escapeHtml(cat.id) + '" type="file" accept="image/*">'
+            + (cat.photoDataUrl?'<button type="button" class="dc-saved-btn" data-saved-action="remove-photo" data-id="' + escapeHtml(cat.id) + '">Remove photo</button>':'')
             + '<button type="button" class="dc-saved-btn dc-saved-btn-danger" data-saved-action="delete" data-side="' + side + '" data-id="' + escapeHtml(cat.id) + '">Delete</button>'
             + '</div>')
-        + '</div>';
+        + '</div></div>';
     });
     html += '</div>';
   }
@@ -4186,11 +4359,33 @@ function dcWireSavedPresets(el, side){
       if(dcApplyPresetCat(cat.side, cat, true))
         toast('Editing ' + cat.name + ' - change the menus, then Save changes.');
     }
+    else if(action === 'toggle-status' && cat){
+      var next=dcPresetStatus(cat)==='active'?'reference':'active';
+      var upd=dcUpdatePresetCatFields(id,{status:next});
+      if(upd==='limit')toast(dcPresetLimitMessage());
+      else if(upd){renderAll();toast(cat.name+' is now a '+(next==='active'?'active breeding cat':'family-tree / reference cat')+'.');}
+      else toast('This browser could not update that cat. Check storage settings.');
+    }
+    else if(action === 'remove-photo' && cat){
+      if(dcUpdatePresetCatFields(id,{photoDataUrl:''})){renderAll();toast('Photo removed from '+cat.name+' — watercolor fallback will show.');}
+    }
     else if(action === 'delete' && id) dcDeletePresetCat(id, side, false);
     else if(action === 'delete-yes' && id) dcDeletePresetCat(id, side, true);
     else if(action === 'delete-cancel' && id) dcCancelDeletePresetCat(id, side);
   });
   box.addEventListener('change', function(ev){
+    var photoInput=ev.target.closest?ev.target.closest('[data-saved-photo-input]'):null;
+    if(photoInput){
+      var pid=photoInput.getAttribute('data-id'),file=photoInput.files&&photoInput.files[0];if(!file)return;
+      dcResizePresetPhotoFile(file,function(dataUrl,err){
+        if(err){toast(err);return;}
+        var upd=dcUpdatePresetCatFields(pid,{photoDataUrl:dataUrl});
+        if(upd&&upd!=='limit'){renderAll();toast('Actual cat photo saved as a tiny thumbnail on this device only.');}
+        else toast('This browser could not save that photo. Storage may be full — remove another photo or save as reference without a photo.');
+      });return;
+    }
+    var statusSel=ev.target.closest?ev.target.closest('[data-saved-status]'):null;
+    if(statusSel){var f2=dcSavedNameFormState()[side];if(f2)f2.status=statusSel.value;return;}
     var sel = ev.target.closest ? ev.target.closest('[data-saved-parent]') : null;
     if(!sel) return;
     var form = dcSavedNameFormState()[side];
@@ -5175,9 +5370,15 @@ function dcCalendarPresetList(side){
   if(dcOwnerUnlocked()){
     (side==='sire'?SIRE_IDS:DAM_IDS).forEach(function(id){
       var p=PRESETS[id],par=p.parents||{};
+      var ov=dcOwnerPresetOverrides()[id]||{};
+      var parNode=dcPedigreeParents('owner:'+id);
       out.push({source:'owner',id:id,name:p.name,side:side,colorName:p.colorLine,ems:p.ems,
-        parentSireName:par.sire?dcPedigreeName(dcPedigreeNodeForPreset(par.sire)):'',
-        parentDamName:par.dam?dcPedigreeName(dcPedigreeNodeForPreset(par.dam)):'',
+        status:ov.status==='reference'?'reference':'active',
+        photoDataUrl:dcValidPhotoDataUrl(ov.photoDataUrl)?ov.photoDataUrl:'',
+        systemPhoto:PRESET_PHOTOS[id]||'',
+        parentSireId:parNode.sire||'',parentDamId:parNode.dam||'',
+        parentSireName:parNode.sire?dcPedigreeName(parNode.sire):'',
+        parentDamName:parNode.dam?dcPedigreeName(parNode.dam):'',
         g:Object.assign({},p.g)});
     });
   }
@@ -5185,6 +5386,8 @@ function dcCalendarPresetList(side){
     dcPresetCatsLoad().forEach(function(c){
       if(c.side!==side) return;
       out.push({source:'saved',id:c.id,name:c.name,side:side,colorName:c.colorName||'',ems:c.ems||'',
+        status:dcPresetStatus(c),photoDataUrl:dcValidPhotoDataUrl(c.photoDataUrl)?c.photoDataUrl:'',
+        systemPhoto:dcSystemPhotoForCat(c),
         parentSireName:c.parentSireName||dcParentNameById(c.parentSireId)||'',
         parentDamName:c.parentDamName||dcParentNameById(c.parentDamId)||'',
         parentSireId:c.parentSireId||'',parentDamId:c.parentDamId||'',
@@ -5200,6 +5403,66 @@ function dcCalendarApplyPreset(side,cat){
   return dcApplyPresetCat(side,saved,false);
 }
 if(typeof window!=='undefined') window.dcCalendarPresetApi={list:dcCalendarPresetList,apply:dcCalendarApplyPreset};
+function dcFamilyNodeKey(cat){return cat.source==='owner'?'owner:'+cat.id:cat.id;}
+function dcFamilyAllCats(){
+  var out=[];
+  if(dcOwnerUnlocked()){
+    ['sire','dam'].forEach(function(side){dcCalendarPresetList(side).forEach(function(c){if(c.source==='owner')out.push(c);});});
+  }
+  if(dcProUnlocked()){
+    dcPresetCatsLoad().forEach(function(c){
+      out.push({source:'saved',id:c.id,name:c.name,side:c.side,colorName:c.colorName||'',ems:c.ems||'',
+        status:dcPresetStatus(c),photoDataUrl:dcValidPhotoDataUrl(c.photoDataUrl)?c.photoDataUrl:'',
+        systemPhoto:dcSystemPhotoForCat(c),parentSireId:c.parentSireId||'',parentDamId:c.parentDamId||'',
+        parentSireName:c.parentSireName||dcParentNameById(c.parentSireId)||'',
+        parentDamName:c.parentDamName||dcParentNameById(c.parentDamId)||'',g:Object.assign({},c.g||{})});
+    });
+  }
+  return out;
+}
+function dcFamilyParents(nodeId){return dcPedigreeParents(nodeId);}
+function dcFamilyName(nodeId){return dcPedigreeName(nodeId);}
+function dcFamilyRelationship(sireNode,damNode){
+  if(!sireNode||!damNode)return null;
+  var coi=pairingCOI(sireNode,damNode);
+  var shared=dcSharedAncestors(sireNode,damNode).filter(function(x){return x.id!==sireNode&&x.id!==damNode;});
+  return {label:relationshipLabel(sireNode,damNode)||(coi>0?'Related pairing (shared ancestors)':'No shared ancestors in the parents entered'),
+    coi:coi,shared:shared.map(function(x){return x.name;})};
+}
+function dcFamilyUpdateCat(nodeId,fields){
+  if(!nodeId)return false;
+  if(String(nodeId).indexOf('owner:')===0){
+    if(!dcOwnerUnlocked())return false;
+    var id=String(nodeId).slice(6),all=dcOwnerPresetOverrides();
+    all[id]=Object.assign({},all[id]||{},fields);
+    if(!dcStorageSet('dcOwnerPresetOverrides',JSON.stringify(all)))return false;
+    _coancestryMemo={};renderAll();return true;
+  }
+  var upd=dcUpdatePresetCatFields(nodeId,fields);
+  if(upd&&upd!=='limit')renderAll();
+  return upd;
+}
+function dcFamilyAddReferenceCat(name,side){
+  name=String(name||'').trim().replace(/\s+/g,' ').slice(0,60);
+  if(!name||(side!=='sire'&&side!=='dam'))return null;
+  var existing=dcPresetCatsLoad().filter(function(c){return c.side===side&&c.name.toLowerCase()===name.toLowerCase();})[0];
+  if(existing)return existing;
+  var g=genotypeFromColorKey(side==='sire'?'bri-a':'bri-ay-11',side);
+  var rec={id:'cat-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name:name,side:side,
+    status:'reference',photoDataUrl:'',presetId:null,edited:false,colorKey:'',g:g,know:{},
+    eyeLineNote:'',colorName:'Color not entered yet',ems:'',parentSireId:'',parentSireName:'',parentDamId:'',parentDamName:'',
+    updatedAt:new Date().toISOString()};
+  var list=dcPresetCatsLoad();list.push(rec);
+  if(!dcPresetCatsStore(list))return false;
+  _coancestryMemo={};renderAll();return rec;
+}
+if(typeof window!=='undefined')window.dcFamilyTreeApi={
+  allCats:dcFamilyAllCats,nodeKey:dcFamilyNodeKey,parents:dcFamilyParents,name:dcFamilyName,
+  relationship:dcFamilyRelationship,updateCat:dcFamilyUpdateCat,addReferenceCat:dcFamilyAddReferenceCat,
+  resizePhoto:dcResizePresetPhotoFile,activeCount:function(){return dcActivePresetCount(dcPresetCatsLoad(),null);},
+  ownerUnlocked:dcOwnerUnlocked,proUnlocked:dcProUnlocked
+};
+
 
 if(typeof module !== 'undefined' && module.exports){
 module.exports = {PRESETS:PRESETS, CONTROL_DEFS:CONTROL_DEFS, enumerateOutcomes:enumerateOutcomes,
@@ -5273,7 +5536,7 @@ pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe,
       closePanel();
     }else if(unlocked){
       title.textContent='DesertCrown Pro unlocked on this device';
-      desc.textContent='Saved cats & pairings · Reverse Genetics · Kitten Calendar with pregnancy countdown, milestones & weight tracking.';
+      desc.textContent='Saved cats (10 active breeding cats + unlimited family-tree/reference cats) · Family Tree · Reverse Genetics · Kitten Calendar with pregnancy countdown, milestones & weight tracking.';
       apply.hidden=true;
       status.hidden=false;
       status.textContent=(beta?'Beta Pro is unlocked':'Pro is unlocked')+(email?' for '+email:'')+'. This device will remember you — no password login needed.';
@@ -5282,7 +5545,7 @@ pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe,
       closePanel();
     }else{
       title.textContent='DesertCrown Pro — Coming Soon';
-      desc.textContent='Saved cats & pairings · Reverse Genetics (what your litter proved about mom and dad) · Kitten Calendar with pregnancy countdown, milestones & weight tracking.';
+      desc.textContent='Saved cats (10 active breeding cats + unlimited family-tree/reference cats) · Family Tree · Reverse Genetics (what your litter proved about mom and dad) · Kitten Calendar with pregnancy countdown, milestones & weight tracking.';
       apply.hidden=false;
       status.hidden=true;
       status.textContent='';
@@ -5371,6 +5634,31 @@ pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe,
 .dc-cal-catdetail:empty{display:none}.dc-cal-prednote{font-size:14px;font-weight:800;color:#5c3d00;background:#fff3d6;border:1px solid #c9a227;border-radius:10px;padding:9px 11px;margin:10px 0}.dc-cal-prednote:empty{display:none}
 
 .dc-litter{border-top:2px dashed #e5d5a0;margin-top:14px;padding-top:10px}.dc-kit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.dc-kit{border:1px solid #e5d5a0;border-radius:14px;padding:12px;background:#fffdf7}.dc-kit label{display:block;font-weight:700;font-size:13px;margin:7px 0}.dc-kit input,.dc-kit select,.dc-litter input{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;margin-top:3px;font:inherit}.dc-weight-row{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}.dc-mini{font-size:13px;color:#5a3822}.dc-mile label{display:flex;gap:8px;align-items:center;font-weight:600}.dc-mile input[type=checkbox]{width:auto}.dc-mile input[type=date]{width:auto;flex:1}.dc-report{max-width:820px;margin:0 auto;background:#fff;border:3px solid #c9a227;border-radius:18px;padding:26px}.dc-report h2{color:#3b2f12;text-align:center}.dc-report table{width:100%;border-collapse:collapse}.dc-report th,.dc-report td{border:1px solid #e5d5a0;padding:7px;text-align:left}.dc-brand{text-align:center;letter-spacing:.14em;text-transform:uppercase;color:#8a6d1f;font-weight:800}
+
+.dc-cal-catlist button{display:flex;gap:10px;align-items:center}.dc-cal-catlist .dc-tree-thumb{width:42px;height:42px}
+.dc-tree-thumb{width:54px;height:54px;flex:0 0 auto;border-radius:50%;object-fit:cover;border:2px solid #c9a227;background:#fff8e6}
+.dc-tree-thumb-fallback{display:inline-flex;align-items:center;justify-content:center;font-size:26px}
+.dc-saved-card{display:flex;gap:12px;align-items:flex-start;border:1px solid #e5d5a0;border-radius:14px;padding:12px;margin:10px 0;background:#fffdf7}
+.dc-saved-card-main{flex:1;min-width:0}.dc-status-pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800;margin-left:6px}
+.dc-status-active{background:#eaf5ea;color:#1e4a23;border:1px solid #7db383}.dc-status-reference{background:#fff3d6;color:#6b4a00;border:1px solid #d9a441}
+.dc-tree-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 0 10px}
+.dc-tree-grid{display:grid;grid-template-columns:150px 150px 150px 150px;grid-template-rows:repeat(8,minmax(76px,auto));gap:10px;min-width:650px;align-items:stretch}
+.dc-tree-cell{position:relative;display:flex;align-items:center}
+.dc-tree-cell:before{content:"";position:absolute;left:-11px;top:50%;width:11px;border-top:2px solid #d9b96a}
+.dc-tree-cell.gen0:before{display:none}
+.dc-tree-node{width:100%;height:100%;text-align:left;font:inherit;cursor:pointer;background:#fffdf7;border:2px solid #e5d5a0;border-radius:14px;padding:8px;color:#3b2f12;display:flex;gap:8px;align-items:center}
+.dc-tree-node:hover,.dc-tree-node:focus-visible{border-color:#c9a227;background:#fff8e6;outline:2px solid #e8cf8f}
+.dc-tree-node.focal{border-color:#8a6428;background:linear-gradient(135deg,#fff3d6,#fffdf7);box-shadow:0 4px 14px rgba(122,75,18,.18)}
+.dc-tree-node.unknown{border-style:dashed;color:#7a5c44;cursor:default}
+.dc-tree-node .dc-tree-thumb{width:44px;height:44px}.dc-tree-node b{display:block;font-size:14.5px;line-height:1.2}
+.dc-tree-node span{display:block;font-size:11.5px;color:#6b5636;line-height:1.3;margin-top:2px}
+.dc-tree-genlabels{display:grid;grid-template-columns:150px 150px 150px 150px;gap:10px;min-width:650px;font-weight:800;color:#5a3822;text-align:center;margin-bottom:6px}
+.dc-tree-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.dc-tree-form label{font-weight:700;font-size:14px}
+.dc-tree-form input,.dc-tree-form select{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-top:4px;box-sizing:border-box;font:inherit;background:#fff}
+.dc-tree-photo-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dc-photo-label{display:inline-block;font-weight:800;cursor:pointer;border:2px solid #c9a227;background:#fff8e6;color:#5a3822;border-radius:999px;padding:9px 14px}
+.dc-photo-input{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+@media print{body.dc-printing-tree>*{display:none!important}body.dc-printing-tree>#dc-cal-page{display:block!important;position:static!important;overflow:visible!important;padding:0!important}body.dc-printing-tree .dc-no-print{display:none!important}body.dc-printing-tree .dc-tree-scroll{overflow:visible}body.dc-printing-tree .dc-tree-grid,body.dc-printing-tree .dc-tree-genlabels{min-width:0;grid-template-columns:repeat(4,1fr)}}
 @media print{body.dc-printing>*{display:none!important}body.dc-printing>#dc-cal-page{display:block!important;position:static!important;overflow:visible!important;padding:0!important}body.dc-printing .dc-cal-inner>*{display:none!important}body.dc-printing .dc-cal-inner>#dc-print-report{display:block!important}.dc-no-print{display:none!important}}
 #dc-save-pairing-cal{display:block;margin:14px auto;background:#c9a227;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800;cursor:pointer;font-size:15px}
 </style>
@@ -5379,6 +5667,7 @@ pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe,
 var PALETTE=['#c0392b','#2471a3','#229954','#8e44ad','#d35400','#148f77','#b7950b','#c2185b','#5d4037','#455a64'];
 var LIMIT=10, KEY='dcKittenCalendarPairs';
 var viewMonth=null, editingId=null, deleteArm=null;
+var treeSelectedId=null, treeCompare={sire:'',dam:''};
 function unlocked(){try{return localStorage.getItem('dcProUnlocked')==='1'||localStorage.getItem('dcOwnerUnlocked')==='1'}catch(e){return false}}
 function load(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
@@ -5418,6 +5707,7 @@ function ensureUI(){
  var nav=document.createElement('nav');nav.id='dc-carousel';nav.className='dc-carousel';nav.setAttribute('aria-label','DesertCrown Pro selections');
  nav.innerHTML='<button type="button" data-tab="calculator" aria-selected="true">🧮 Calculator</button>'
  +'<button type="button" data-tab="saved" aria-selected="false">🐾 Saved Cats</button>'
+ +'<button type="button" data-tab="tree" aria-selected="false">🌳 Family Tree</button>'
  +'<button type="button" data-tab="reverse" aria-selected="false">🧬 Reverse Genetics · Coming</button>'
  +'<button type="button" data-tab="calendar" aria-selected="false" id="dc-tab-calendar">📅 Kitten Calendar</button>';
  if(banner&&banner.parentNode)banner.parentNode.insertBefore(nav,banner.nextSibling);
@@ -5448,9 +5738,11 @@ function openTab(tab,prefill){
  var page=document.getElementById('dc-cal-page'),inner=document.getElementById('dc-cal-inner');page.hidden=false;page.scrollTop=0;
  if(tab==='reverse'){inner.innerHTML=head('🧬 Reverse Genetics — Coming Soon')+'<div class="dc-cal-card"><p>Enter the kittens a pair produced and Reverse Genetics works backwards to what mom and dad must carry. Coming to DesertCrown Pro.</p></div>';bindBack();return}
  if(tab==='saved'){
-   if(!unlocked()){inner.innerHTML=head('🐾 Saved Cats — Pro')+lockedHtml('Save your own preset cats and load them as sire or dam in one tap.');bindBack();bindUnlock();return}
-   var cats=[];try{cats=JSON.parse(localStorage.getItem('dcPresetCats')||'[]')}catch(e){}
-   inner.innerHTML=head('🐾 Saved Cats')+'<div class="dc-cal-card">'+(cats.length?cats.map(function(c){return '<p><b>'+esc(c.name)+'</b> — '+esc(c.colorName||'')+' '+esc(c.ems||'')+'</p>'}).join(''):'<p>No saved cats yet. Type the cat name at the top of the Sire or Dam panel, then tap “Save this custom cat.”</p>')+'</div>';bindBack();return}
+   if(!unlocked()){inner.innerHTML=head('🐾 Saved Cats — Pro')+lockedHtml('Save your own preset cats and load them as sire or dam in one tap. Pro includes <b>10 active breeding cats</b> plus <b>unlimited family-tree / reference cats</b>.');bindBack();bindUnlock();return}
+   renderSavedCats();return}
+ if(tab==='tree'){
+   if(!unlocked()){inner.innerHTML=head('🌳 Family Tree — Pro')+lockedHtml('Build each cat’s family tree from preset cats — parents, grandparents and beyond, relationship and COI, with optional actual-cat photo thumbnails. <b>10 active breeding cats included; family-tree / reference cats unlimited.</b>');bindBack();bindUnlock();return}
+   renderFamilyTree();return}
  // calendar
  if(!unlocked()){inner.innerHTML=head('📅 Kitten Calendar — Pro')+previewBanner()+lockedHtml('One master calendar for all your pairs — color-coded, pregnancy countdown, due window, milestones, weights and first-food prompts. <b>Track up to 10 pairs included with Pro.</b> Need more than 10? That will be a paid upgrade.');bindBack();bindUnlock();return}
  renderCalendar(prefill);
@@ -5461,9 +5753,215 @@ function lockedHtml(t){return '<div class="dc-cal-card"><p>'+t+'</p><button type
 function bindBack(){var b=document.getElementById('dc-cal-back');if(b)b.onclick=closePage}
 function bindUnlock(){var b=document.getElementById('dc-cal-unlock');if(b)b.onclick=function(){closePage();var t=document.getElementById('dc-pro-unlock-toggle');if(t){t.scrollIntoView();if(t.getAttribute('aria-expanded')!=='true')t.click();}}}
 
+
+function familyApi(){return window.dcFamilyTreeApi||null}
+function allFamilyCats(){var a=familyApi();return a?a.allCats():[]}
+function nodeKey(c){var a=familyApi();return a?a.nodeKey(c):c.id}
+function catByNode(id){return allFamilyCats().filter(function(c){return nodeKey(c)===id})[0]||null}
+function statusLabel(c){return c&&c.status==='reference'?'Family-tree / reference cat':'Active breeding cat'}
+function thumbHtml(c){
+ var src=c&&(c.photoDataUrl||c.systemPhoto);
+ if(src)return '<img class="dc-tree-thumb" src="'+src+'" alt="'+esc(c.name)+(c.photoDataUrl?' actual photo':' watercolor')+'">';
+ return '<span class="dc-tree-thumb dc-tree-thumb-fallback" aria-hidden="true">🐱</span>';
+}
+function activeSavedCount(){var a=familyApi();return a?a.activeCount():0}
+function renderSavedCats(notice){
+ var inner=document.getElementById('dc-cal-inner'),cats=allFamilyCats();
+ var saved=cats.filter(function(c){return c.source==='saved'});
+ var html=head('🐾 Saved Cats')
+ +(notice?'<div class="dc-cal-success" role="status">'+esc(notice)+'</div>':'')
+ +'<div class="dc-cal-card"><p><b>'+activeSavedCount()+' / 10 active breeding cats</b> included with Pro. <b>Family-tree / reference cats are unlimited</b> — retired cats, pets, ancestors, or an old male still alive generations later. Reference does not mean gone.</p>'
+ +'<p class="dc-mini">Actual-cat photos are optional tiny thumbnails saved only on this device/browser. No photo means the DesertCrown watercolor cat shows.</p>'
+ +(saved.length?saved.map(function(c){
+   var par=[c.parentSireName,c.parentDamName].filter(Boolean).join(' × ');
+   return '<div class="dc-saved-card">'+thumbHtml(c)+'<div class="dc-saved-card-main"><b>'+esc(c.name)+'</b><span class="dc-status-pill '+(c.status==='reference'?'dc-status-reference':'dc-status-active')+'">'+statusLabel(c)+'</span>'
+   +'<p class="dc-mini">'+esc(c.colorName||'')+(c.ems?' · '+esc(c.ems):'')+' · saved as '+(c.side==='sire'?'sire':'dam')+(par?'<br>Parents: '+esc(par):'<br>Parents not entered')+'</p>'
+   +'<button type="button" class="dc-cal-btn2" data-saved-tree="'+esc(nodeKey(c))+'">🌳 Family tree</button>'
+   +'<button type="button" class="dc-cal-btn2" data-saved-status="'+esc(nodeKey(c))+'">'+(c.status==='reference'?'Mark active breeding':'Mark family-tree / reference')+'</button>'
+   +'<label class="dc-photo-label" for="dc-saved-photo-'+esc(c.id)+'">'+(c.photoDataUrl?'Replace photo':'📷 Add actual photo')+'</label>'
+   +'<input class="dc-photo-input" id="dc-saved-photo-'+esc(c.id)+'" data-saved-photo="'+esc(nodeKey(c))+'" type="file" accept="image/*">'
+   +(c.photoDataUrl?' <button type="button" class="dc-cal-btn2" data-saved-remove-photo="'+esc(nodeKey(c))+'">Remove photo</button>':'')
+   +'</div></div>';
+ }).join(''):'<p>No saved cats yet. Type the cat name at the top of the Sire or Dam panel, choose Active breeding or Family-tree / reference, then tap “Save this custom cat.”</p>')
+ +'</div>';
+ inner.innerHTML=html;bindBack();bindCatCardActions(inner,function(msg){renderSavedCats(msg)});
+}
+function bindCatCardActions(root,rerender){
+ root.querySelectorAll('[data-saved-tree]').forEach(function(b){b.onclick=function(){treeSelectedId=b.dataset.savedTree;setSelected('tree');renderFamilyTree()}});
+ root.querySelectorAll('[data-saved-status]').forEach(function(b){b.onclick=function(){
+   var c=catByNode(b.dataset.savedStatus),a=familyApi();if(!c||!a)return;
+   var next=c.status==='reference'?'active':'reference';
+   var upd=a.updateCat(nodeKey(c),{status:next});
+   if(upd==='limit')rerender('Pro includes 10 active breeding cats and all 10 are used. Keep this cat as a family-tree / reference cat — those are unlimited — or mark another cat reference first.');
+   else if(upd)rerender(c.name+' is now a '+(next==='active'?'active breeding cat':'family-tree / reference cat')+'.');
+   else rerender('This browser could not update that cat. Check storage settings.');
+ }});
+ root.querySelectorAll('[data-saved-remove-photo]').forEach(function(b){b.onclick=function(){
+   var c=catByNode(b.dataset.savedRemovePhoto),a=familyApi();if(!c||!a)return;
+   if(a.updateCat(nodeKey(c),{photoDataUrl:''}))rerender('Photo removed from '+c.name+' — the DesertCrown watercolor will show.');
+ }});
+ root.querySelectorAll('[data-saved-photo]').forEach(function(input){input.addEventListener('change',function(){
+   var c=catByNode(input.dataset.savedPhoto),a=familyApi(),file=input.files&&input.files[0];
+   if(!c||!a||!file)return;
+   a.resizePhoto(file,function(dataUrl,err){
+     if(err){rerender(err);return;}
+     var upd=a.updateCat(nodeKey(c),{photoDataUrl:dataUrl});
+     if(upd&&upd!=='limit')rerender('Actual photo for '+c.name+' saved as a tiny thumbnail on this device only.');
+     else rerender('This browser could not save that photo. Storage may be full — remove another photo and try again.');
+   });
+ })});
+}
+function ancestorNode(id){
+ if(!id)return null;
+ var c=catByNode(id);if(c)return c;
+ var a=familyApi(),name=a?a.name(id):'';
+ return {source:'known',id:id,name:name||'Known ancestor',side:'',colorName:'',ems:'',status:'reference',photoDataUrl:'',systemPhoto:''};
+}
+function treeLevels(focalId){
+ var a=familyApi(),levels=[[focalId]];
+ for(var gen=0;gen<3;gen++){
+   var next=[];
+   levels[gen].forEach(function(id){
+     var par=id&&a?a.parents(id):{sire:null,dam:null};
+     next.push(par.sire||null);next.push(par.dam||null);
+   });
+   levels.push(next);
+ }
+ return levels;
+}
+function isDescendant(candidateId,focalId){
+ /* candidate cannot be focal or a descendant of focal (would loop) */
+ var a=familyApi(),seen={},stack=[candidateId];
+ while(stack.length){
+   var id=stack.pop();if(!id||seen[id])continue;seen[id]=true;
+   if(id===focalId)return true;
+   var par=a?a.parents(id):{sire:null,dam:null};
+   if(par.sire)stack.push(par.sire);if(par.dam)stack.push(par.dam);
+ }
+ return false;
+}
+function parentOptionsHtml(side,selectedId,focalId){
+ var html='<option value="">Unknown / not entered</option>';
+ allFamilyCats().filter(function(c){return c.side===side}).forEach(function(c){
+   var key=nodeKey(c),loop=isDescendant(key,focalId);
+   html+='<option value="'+esc(key)+'"'+(selectedId===key?' selected':'')+(loop?' disabled':'')+'>'+esc(c.name)+' — '+statusLabel(c)+(c.source==='owner'?' · DesertCrown':'')+(loop?' (would create a loop)':'')+'</option>';
+ });
+ if(selectedId&&!catByNode(selectedId)){
+   var known=ancestorNode(selectedId);
+   html+='<option value="'+esc(selectedId)+'" selected>'+esc(known.name)+' — known ancestor</option>';
+ }
+ return html;
+}
+function compareOptionsHtml(side,selectedId){
+ var html='<option value="">Choose '+(side==='sire'?'sire':'dam')+'</option>';
+ allFamilyCats().filter(function(c){return c.side===side}).forEach(function(c){
+   var key=nodeKey(c);
+   html+='<option value="'+esc(key)+'"'+(selectedId===key?' selected':'')+'>'+esc(c.name)+' — '+statusLabel(c)+'</option>';
+ });
+ return html;
+}
+function renderFamilyTree(notice){
+ var inner=document.getElementById('dc-cal-inner'),a=familyApi(),cats=allFamilyCats();
+ if(!cats.length){
+   inner.innerHTML=head('🌳 Family Tree')+'<div class="dc-cal-card"><p>No preset cats yet. Save a cat first: type its name at the top of the Sire or Dam panel, choose <b>Active breeding cat</b> or <b>Family-tree / reference cat</b>, then tap Save this custom cat. Reference cats are unlimited.</p></div>';
+   bindBack();return;
+ }
+ if(!treeSelectedId||!catByNode(treeSelectedId))treeSelectedId=nodeKey(cats[0]);
+ var focal=catByNode(treeSelectedId),levels=treeLevels(treeSelectedId);
+ var par=a?a.parents(treeSelectedId):{sire:null,dam:null};
+ if(!treeCompare.sire&&par.sire&&catByNode(par.sire))treeCompare.sire=par.sire;
+ if(!treeCompare.dam&&par.dam&&catByNode(par.dam))treeCompare.dam=par.dam;
+ var rel=(treeCompare.sire&&treeCompare.dam&&a)?a.relationship(treeCompare.sire,treeCompare.dam):null;
+ var ownRel=(par.sire&&par.dam&&a)?a.relationship(par.sire,par.dam):null;
+ var genNames=['Cat','Parents','Grandparents','Great-grandparents'];
+ var cells='';
+ levels.forEach(function(ids,gen){
+   var span=Math.pow(2,3-gen);
+   ids.forEach(function(id,idx){
+     var c=id?ancestorNode(id):null;
+     var label=gen===0?'':(idx%2===0?'Sire side':'Dam side');
+     cells+='<div class="dc-tree-cell gen'+gen+'" style="grid-column:'+(gen+1)+';grid-row:'+(idx*span+1)+' / span '+span+'">'
+     +(c?'<button type="button" class="dc-tree-node'+(gen===0?' focal':'')+'" data-tree-select="'+esc(id)+'">'+thumbHtml(c)+'<span><b>'+esc(c.name)+'</b><span>'+esc(label?label+' · ':'')+esc(c.colorName||'')+(c.ems?' · '+esc(c.ems):'')+'</span><span>'+statusLabel(c)+'</span></span></button>'
+        :'<div class="dc-tree-node unknown"><span class="dc-tree-thumb dc-tree-thumb-fallback">?</span><span><b>Unknown</b><span>'+esc(label)+'</span><span>Add below</span></span></div>')
+     +'</div>';
+   });
+ });
+ var focalOptions='<optgroup label="Active breeding cats (10 included)">'
+  +cats.filter(function(c){return c.status!=='reference'}).map(function(c){return '<option value="'+esc(nodeKey(c))+'"'+(treeSelectedId===nodeKey(c)?' selected':'')+'>'+esc(c.name)+(c.source==='owner'?' · DesertCrown':'')+'</option>'}).join('')
+  +'</optgroup><optgroup label="Family-tree / reference cats (unlimited)">'
+  +cats.filter(function(c){return c.status==='reference'}).map(function(c){return '<option value="'+esc(nodeKey(c))+'"'+(treeSelectedId===nodeKey(c)?' selected':'')+'>'+esc(c.name)+(c.source==='owner'?' · DesertCrown':'')+'</option>'}).join('')
+  +'</optgroup>';
+ inner.innerHTML=head('🌳 Family Tree')
+ +(notice?'<div class="dc-cal-success" role="status">'+esc(notice)+'</div>':'')
+ +'<div class="dc-cal-card dc-no-print"><p><b>'+activeSavedCount()+' / 10 active breeding cats</b> included with Pro. <b>Family-tree / reference cats are unlimited</b> — retired, pet, ancestor, or an old male still alive generations later.</p>'
+ +'<div class="dc-tree-form"><label>Choose a cat<select id="dc-tree-focal">'+focalOptions+'</select></label></div>'
+ +'<div class="dc-tree-photo-row" style="margin-top:12px">'+thumbHtml(focal)+'<div><b>'+esc(focal.name)+'</b><span class="dc-status-pill '+(focal.status==='reference'?'dc-status-reference':'dc-status-active')+'">'+statusLabel(focal)+'</span>'
+ +'<p class="dc-mini">'+esc(focal.colorName||'')+(focal.ems?' · '+esc(focal.ems):'')+(focal.photoDataUrl?' · actual photo thumbnail on this device':' · DesertCrown watercolor / system image')+'</p>'
+ +'<button type="button" class="dc-cal-btn2" data-saved-status="'+esc(treeSelectedId)+'">'+(focal.status==='reference'?'Mark active breeding':'Mark family-tree / reference')+'</button>'
+ +'<label class="dc-photo-label" for="dc-tree-photo">'+(focal.photoDataUrl?'Replace actual photo':'📷 Add actual photo')+'</label>'
+ +'<input class="dc-photo-input" id="dc-tree-photo" data-saved-photo="'+esc(treeSelectedId)+'" type="file" accept="image/*">'
+ +(focal.photoDataUrl?' <button type="button" class="dc-cal-btn2" data-saved-remove-photo="'+esc(treeSelectedId)+'">Remove photo</button>':'')
+ +'<p class="dc-mini">Photo is optional, shrunk tiny, and saved only on this device/browser. Clearing browser data can remove it.</p></div></div></div>'
+ +'<div class="dc-cal-card" id="dc-tree-print"><h3>'+esc(focal.name)+' — family tree</h3>'
+ +(ownRel?'<p><b>'+esc(focal.name)+'’s own COI estimate:</b> '+((ownRel.coi||0)*100).toFixed(1)+'% from entered parents'+(ownRel.shared.length?' · shared ancestors: '+esc(ownRel.shared.join(', ')):'')+' <span class="dc-mini">(pedigree estimate, not genomic COI)</span></p>':'<p class="dc-mini">Add both parents below to estimate this cat’s COI from the entered pedigree.</p>')
+ +'<div class="dc-tree-scroll"><div class="dc-tree-genlabels">'+genNames.map(function(g){return '<div>'+g+'</div>'}).join('')+'</div><div class="dc-tree-grid">'+cells+'</div></div>'
+ +'<p class="dc-mini">Tap any cat in the tree to make that cat the center and keep building backwards.</p>'
+ +'<button type="button" class="dc-cal-btn dc-no-print" id="dc-tree-print-btn">🖨 Print / Save PDF</button><button type="button" class="dc-cal-btn2 dc-no-print" id="dc-tree-share-btn">Share tree summary</button></div>'
+ +'<div class="dc-cal-card dc-no-print"><h3>Add / edit parents for '+esc(focal.name)+'</h3>'
+ +'<div class="dc-tree-form"><label>Sire (father)<select id="dc-tree-sire">'+parentOptionsHtml('sire',par.sire||'',treeSelectedId)+'</select></label>'
+ +'<label>Dam (mother)<select id="dc-tree-dam">'+parentOptionsHtml('dam',par.dam||'',treeSelectedId)+'</select></label>'
+ +'<label>Or add a new sire ancestor by name<input id="dc-tree-new-sire" placeholder="Grandpa name"></label>'
+ +'<label>Or add a new dam ancestor by name<input id="dc-tree-new-dam" placeholder="Grandma name"></label></div>'
+ +'<p class="dc-mini">New ancestors are saved as unlimited family-tree / reference cats. You can add their color, photo and parents after selecting them in the tree.</p>'
+ +'<button type="button" class="dc-cal-btn" id="dc-tree-save-parents">Save parents</button></div>'
+ +'<div class="dc-cal-card dc-no-print"><h3>Relationship / COI check</h3>'
+ +'<div class="dc-tree-form"><label>Sire<select id="dc-tree-compare-sire">'+compareOptionsHtml('sire',treeCompare.sire)+'</select></label>'
+ +'<label>Dam<select id="dc-tree-compare-dam">'+compareOptionsHtml('dam',treeCompare.dam)+'</select></label></div>'
+ +(rel?'<p><b>'+esc(rel.label)+'</b> · COI estimate <b>'+((rel.coi||0)*100).toFixed(1)+'%</b>'+(rel.shared.length?' · shared ancestors: '+esc(rel.shared.join(', ')):'')+'</p><p class="dc-mini">Pedigree estimate from entered parents only — not genomic COI. Missing ancestors can make the real COI higher.</p>':'<p class="dc-mini">Choose a sire and dam to see how they are related and the pedigree COI estimate.</p>')
+ +'</div>';
+ bindBack();
+ bindCatCardActions(inner,function(msg){renderFamilyTree(msg)});
+ document.getElementById('dc-tree-focal').onchange=function(){treeSelectedId=this.value;treeCompare={sire:'',dam:''};renderFamilyTree()};
+ inner.querySelectorAll('[data-tree-select]').forEach(function(b){b.onclick=function(){
+   if(catByNode(b.dataset.treeSelect)){treeSelectedId=b.dataset.treeSelect;treeCompare={sire:'',dam:''};renderFamilyTree();}
+ }});
+ document.getElementById('dc-tree-save-parents').onclick=function(){
+   var sireId=document.getElementById('dc-tree-sire').value,damId=document.getElementById('dc-tree-dam').value;
+   var newSire=document.getElementById('dc-tree-new-sire').value.trim(),newDam=document.getElementById('dc-tree-new-dam').value.trim();
+   if(newSire){var rs=a.addReferenceCat(newSire,'sire');if(!rs){renderFamilyTree('Could not add that sire ancestor. Check browser storage.');return;}sireId=rs.id;}
+   if(newDam){var rd=a.addReferenceCat(newDam,'dam');if(!rd){renderFamilyTree('Could not add that dam ancestor. Check browser storage.');return;}damId=rd.id;}
+   if((sireId&&isDescendant(sireId,treeSelectedId))||(damId&&isDescendant(damId,treeSelectedId))){
+     renderFamilyTree('That parent would create a family-tree loop, so it was not saved.');return;
+   }
+   var fields={parentSireId:sireId||'',parentDamId:damId||'',
+     parentSireName:sireId?(ancestorNode(sireId)||{}).name||'':'',parentDamName:damId?(ancestorNode(damId)||{}).name||'':''};
+   var upd=a.updateCat(treeSelectedId,fields);
+   if(upd&&upd!=='limit'){treeCompare={sire:sireId&&catByNode(sireId)?sireId:'',dam:damId&&catByNode(damId)?damId:''};renderFamilyTree('Parents saved for '+focal.name+'. Tap a parent in the tree to add grandparents.');}
+   else renderFamilyTree('This browser could not save those parents. Check storage settings.');
+ };
+ document.getElementById('dc-tree-compare-sire').onchange=function(){treeCompare.sire=this.value;renderFamilyTree()};
+ document.getElementById('dc-tree-compare-dam').onchange=function(){treeCompare.dam=this.value;renderFamilyTree()};
+ document.getElementById('dc-tree-print-btn').onclick=function(){
+   document.body.classList.add('dc-printing-tree');
+   setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('dc-printing-tree')},600);},60);
+ };
+ document.getElementById('dc-tree-share-btn').onclick=function(){
+   var lines=[focal.name+' — DesertCrown family tree','Status: '+statusLabel(focal),
+     'Parents: '+((par.sire?(ancestorNode(par.sire)||{}).name:'Unknown')+' × '+(par.dam?(ancestorNode(par.dam)||{}).name:'Unknown'))];
+   var gps=levels[2].map(function(id){return id?(ancestorNode(id)||{}).name:'Unknown'});
+   lines.push('Grandparents: '+gps.join(' · '));
+   if(ownRel)lines.push('Pedigree COI estimate: '+((ownRel.coi||0)*100).toFixed(1)+'%');
+   lines.push('Built with DesertCrown Kitten Genetics Calculator');
+   var text=lines.join('\n');
+   if(navigator.share)navigator.share({title:focal.name+' family tree',text:text}).catch(function(){});
+   else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){renderFamilyTree('Family tree summary copied — paste it anywhere to share.')});
+   else renderFamilyTree(text);
+ };
+}
+window.dcOpenFamilyTree=function(){openTab('tree')};
 function presetList(side){try{return window.dcCalendarPresetApi?window.dcCalendarPresetApi.list(side):[]}catch(e){return[]}}
 function presetDetail(c){if(!c)return '';var par=[c.parentSireName,c.parentDamName].filter(Boolean).join(' × ');
- return '✓ '+c.name+' — '+(c.colorName||'')+(c.ems?' ('+c.ems+')':'')+(par?' · Parents: '+par:'')+' · '+(c.source==='owner'?'DesertCrown preset':'My saved preset');}
+ return '✓ '+c.name+' — '+(c.colorName||'')+(c.ems?' ('+c.ems+')':'')+(par?' · Parents: '+par:'')+' · '+statusLabel(c)+(c.source==='owner'?' · DesertCrown preset':' · My saved preset');}
 function catPickHtml(side,label,value,placeholder){
  return '<label>'+label+'<span class="dc-cal-catpick"><input id="dc-cal-'+side+'" value="'+esc(value||'')+'" placeholder="'+placeholder+'" autocomplete="off" autocapitalize="words" role="combobox" aria-expanded="false" aria-controls="dc-cal-'+side+'-list">'
  +'<button type="button" id="dc-cal-'+side+'-toggle" aria-label="Show preset '+(side==='sire'?'sires':'dams')+'">▼</button>'
@@ -5516,6 +6014,7 @@ function renderCalendar(prefill,notice){
 
  /* Preset autocomplete: type or tap ▼; manual new names still allowed. */
  var selectedCats={sire:null,dam:null};
+ function cleanPresetForPair(c){if(!c)return null;var o=Object.assign({},c);delete o.photoDataUrl;delete o.systemPhoto;delete o.g;return o;}
  var formPred=(f.predictedColors&&f.predictedColors.length)?{colors:f.predictedColors,sireColor:f.sireColor||'',damColor:f.damColor||'',sireName:f.sire||'',damName:f.dam||''}:null;
  function initialCat(side){
    var stored=side==='sire'?f.sirePreset:f.damPreset, name=side==='sire'?f.sire:f.dam, list=presetList(side);
@@ -5549,7 +6048,7 @@ function renderCalendar(prefill,notice){
      var q=all?'':input.value.trim().toLowerCase();
      var cats=presetList(side).filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0||(c.colorName||'').toLowerCase().indexOf(q)>=0||(c.ems||'').toLowerCase().indexOf(q)>=0});
      listEl.innerHTML=cats.length?cats.map(function(c,i){var par=[c.parentSireName,c.parentDamName].filter(Boolean).join(' × ');
-       return '<button type="button" role="option" data-cat-idx="'+i+'"><b>'+esc(c.name)+'</b><span>'+esc(c.colorName||'')+(c.ems?' · '+esc(c.ems):'')+(par?' · Parents: '+esc(par):'')+' · '+(c.source==='owner'?'DesertCrown preset':'My saved preset')+'</span></button>'}).join('')
+       return '<button type="button" role="option" data-cat-idx="'+i+'">'+thumbHtml(c)+'<span><b>'+esc(c.name)+'</b><span>'+esc(c.colorName||'')+(c.ems?' · '+esc(c.ems):'')+(par?' · Parents: '+esc(par):'')+' · '+statusLabel(c)+(c.source==='owner'?' · DesertCrown preset':' · My saved preset')+'</span></span></button>'}).join('')
        :'<button type="button" disabled><b>No preset matches</b><span>Keep typing a new cat’s name — manual entry is fine.</span></button>';
      listEl.hidden=false;input.setAttribute('aria-expanded','true');
      listEl.querySelectorAll('[data-cat-idx]').forEach(function(btn){
@@ -5596,13 +6095,13 @@ function renderCalendar(prefill,notice){
    var damColor=selectedCats.dam?((selectedCats.dam.colorName||'')+(selectedCats.dam.ems?' ('+selectedCats.dam.ems+')':'')):(predData?predData.damColor||'':'');
    var list=load();
    var dup=list.filter(function(p){return p.id!==editingId&&p.sire.toLowerCase()===sire.toLowerCase()&&p.dam.toLowerCase()===dam.toLowerCase()&&(birth?p.birth===birth:(!p.birth&&p.mating===mating))})[0];
-   if(dup&&!editingId){list=list.map(function(p){return p.id===dup.id?Object.assign({},p,{sirePreset:selectedCats.sire||p.sirePreset||null,damPreset:selectedCats.dam||p.damPreset||null,predictedColors:predData?predData.colors:(p.predictedColors||[]),sireColor:sireColor||p.sireColor||'',damColor:damColor||p.damColor||''}):p});save(list);var d0=dparse(birth||mating);if(d0)viewMonth=new Date(d0.getFullYear(),d0.getMonth(),1);renderCalendar(null,'✓ '+sire+' × '+dam+' is already on your master calendar for '+dfmt(d0)+'.');return}
+   if(dup&&!editingId){list=list.map(function(p){return p.id===dup.id?Object.assign({},p,{sirePreset:cleanPresetForPair(selectedCats.sire)||p.sirePreset||null,damPreset:cleanPresetForPair(selectedCats.dam)||p.damPreset||null,predictedColors:predData?predData.colors:(p.predictedColors||[]),sireColor:sireColor||p.sireColor||'',damColor:damColor||p.damColor||''}):p});save(list);var d0=dparse(birth||mating);if(d0)viewMonth=new Date(d0.getFullYear(),d0.getMonth(),1);renderCalendar(null,'✓ '+sire+' × '+dam+' is already on your master calendar for '+dfmt(d0)+'.');return}
    var wasEditing=!!editingId;
-   if(editingId){list=list.map(function(p){if(p.id!==editingId)return p;var sameNames=p.sire.toLowerCase()===sire.toLowerCase()&&p.dam.toLowerCase()===dam.toLowerCase();return Object.assign({},p,{sire:sire,dam:dam,mating:mating,birth:birth,sirePreset:selectedCats.sire,damPreset:selectedCats.dam,predictedColors:predData?predData.colors:(sameNames?(p.predictedColors||[]):[]),sireColor:sireColor||(sameNames?p.sireColor||'':''),damColor:damColor||(sameNames?p.damColor||'':'')})});editingId=null;}
+   if(editingId){list=list.map(function(p){if(p.id!==editingId)return p;var sameNames=p.sire.toLowerCase()===sire.toLowerCase()&&p.dam.toLowerCase()===dam.toLowerCase();return Object.assign({},p,{sire:sire,dam:dam,mating:mating,birth:birth,sirePreset:cleanPresetForPair(selectedCats.sire),damPreset:cleanPresetForPair(selectedCats.dam),predictedColors:predData?predData.colors:(sameNames?(p.predictedColors||[]):[]),sireColor:sireColor||(sameNames?p.sireColor||'':''),damColor:damColor||(sameNames?p.damColor||'':'')})});editingId=null;}
    else{
      if(list.length>=LIMIT){msg.innerHTML='<div class="dc-upgrade">You are tracking 10 pairs — that is the Pro limit included. Tracking more than 10 pairs will cost extra to upgrade. Delete a finished pair, or upgrade when DesertCrown opens the larger calendar.</div>';msg.scrollIntoView({block:'center'});return}
      var used=list.map(function(p){return p.color});var color=PALETTE.filter(function(c){return used.indexOf(c)<0})[0]||PALETTE[list.length%10];
-     list.push({id:'pair-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),sire:sire,dam:dam,mating:mating,birth:birth,color:color,sirePreset:selectedCats.sire,damPreset:selectedCats.dam,predictedColors:predData?predData.colors:[],sireColor:sireColor,damColor:damColor,kittens:[]});
+     list.push({id:'pair-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),sire:sire,dam:dam,mating:mating,birth:birth,color:color,sirePreset:cleanPresetForPair(selectedCats.sire),damPreset:cleanPresetForPair(selectedCats.dam),predictedColors:predData?predData.colors:[],sireColor:sireColor,damColor:damColor,kittens:[]});
    }
    if(!save(list)){msg.innerHTML='<div class="dc-upgrade">This browser could not save. Check private browsing/storage.</div>';msg.scrollIntoView({block:'center'});return}
    var anchor=dparse(birth||mating);if(anchor)viewMonth=new Date(anchor.getFullYear(),anchor.getMonth(),1);
@@ -5736,8 +6235,8 @@ setInterval(refreshTab,1500);
 (function(){
 var TOPICS={
  color:{icon:'🎨',title:'Pick a color',sub:'Type to filter, no scrolling hunt',target:'#dc-sire-panel',steps:['Go to Step 1 — Sire or Step 2 — Dam. Both stay open.','Click inside the “Pick a color name…” box.','Start typing, like <b>chocolate</b> — every chocolate variant shows and the others disappear.','Keep typing to narrow it, like <b>black golden shaded</b>.','Tap the exact color you want. Sire list has no tortie/calico — those are girls only.']},
- preset:{icon:'🐾',title:'Save a preset cat',sub:'Pro: save your own cats',pro:true,target:'#dc-sire-panel',steps:['Pick or build the cat’s color first.','At the top of the Sire or Dam panel, type the cat’s name where it says Custom Sire or Custom Dam.','Tap the big “Save this custom cat” button right under the name — no need to open Build this cat.','Next time, load that cat as Sire or Dam in one tap. Parents are optional and can be added later with Edit.','You can edit or delete saved cats anytime. They stay on your device.']},
- parents:{icon:'🌳',title:'Parents & relatedness / COI',sub:'Pro: family tree from presets',pro:true,target:'#dc-sire-panel',steps:['Save the grandparents first as preset cats.','Save mom or dad with the big Save this custom cat button, then use Edit in My saved preset cats to choose their Sire (father) and Dam (mother) from your saved cats.','Load two saved cats as Sire and Dam.','The calculator reads the family tree and shows how they are related, shared ancestors, and a COI estimate in plain words.']},
+ preset:{icon:'🐾',title:'Save a preset cat',sub:'Pro: 10 active + unlimited reference',pro:true,target:'#dc-sire-panel',steps:['Pick or build the cat’s color first.','At the top of the Sire or Dam panel, type the cat’s name where it says Custom Sire or Custom Dam.','Choose <b>Active breeding cat</b> (10 included with Pro) or <b>Family-tree / reference cat</b> (unlimited — retired, pet, ancestor, or an old male still alive).','Optional: add an actual cat photo. It is shrunk to a tiny thumbnail on this device only; no photo means the DesertCrown watercolor stays.','Tap the big “Save this custom cat” button. Parents are optional and can be added later in the Family Tree.']},
+ parents:{icon:'🌳',title:'Family Tree & COI',sub:'Pro: parents, grandparents, photos',pro:true,target:'#dc-calendar-module',action:'tree',steps:['Tap <b>Family Tree</b> at the top and choose a cat.','See the cat, parents, grandparents and great-grandparents in one visual tree. Tap any cat to center the tree on them.','Add or edit parents from your preset cats, or type a new ancestor name — ancestors save as unlimited family-tree / reference cats.','Add an optional actual-cat photo thumbnail, or keep the DesertCrown watercolor.','Use Relationship / COI check for any sire and dam, then Print / Save PDF or share the tree summary.']},
  unlock:{icon:'🔑',title:'Unlock Pro',sub:'Email + key, once per device',target:'#dc-pro-banner',steps:['Tap “Already Pro? Unlock” in the gold Pro banner at the top.','Enter your email and your Pro key.','Tap Unlock. This device remembers Pro — no account or password.','Pro adds saved preset cats, parents/COI, and the Kitten Calendar.']},
  calendar:{icon:'📅',title:'Kitten Calendar & litter',sub:'Pro: due dates, weights, reports',pro:true,target:'#dc-calendar-module',action:'calendar',steps:['Unlock Pro, then tap Kitten Calendar at the top — or “Save this pairing to Kitten Calendar” under your results.','Choose Planning from mating, or Already born. Only that one date is needed.','Start typing the sire/dam name or tap ▼ to pick a preset cat — its color and parents pull in, and picking both presets attaches predicted kitten colors. Typing a brand-new name still works.','When kittens arrive, enter how many were born.','For each kitten: name, sex, and pick the color from the predicted colors for those parents.','Log weights in grams and tick milestones like eyes open, first food, vet visit, weaned.','Open a kitten’s report and Print / Save PDF to show new owners.']},
  reverse:{icon:'🧬',title:'Reverse Genetics',sub:'Coming to Pro',pro:true,target:'#dc-calendar-module',action:'reverse',steps:['Reverse Genetics is coming to DesertCrown Pro.','You will enter the kitten colors a pair actually produced.','It works backwards to what mom and dad must carry — proven, likely, or ruled out.','Tap the Reverse Genetics tab at the top to see the preview.']}
@@ -5765,6 +6264,7 @@ function showTopic(k){
  el('dc-help-back').onclick=showTopics;
  el('dc-help-showme').onclick=function(){
    if(t.action==='calendar'&&window.dcOpenKittenCalendar){window.dcOpenKittenCalendar()}
+    if(t.action==='tree'&&window.dcOpenFamilyTree){window.dcOpenFamilyTree()}
    if(t.action==='reverse'){var b=document.querySelector('button[data-tab="reverse"]');if(b)b.click()}
    if(k==='unlock'){var u=el('dc-pro-unlock-toggle');if(u)u.click()}
    setTimeout(function(){highlight(t.target)},350);
