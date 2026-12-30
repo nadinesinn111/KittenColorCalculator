@@ -9,6 +9,7 @@ nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px;back
 nav a{color:#14264c;text-decoration:none;border:1px solid #c9a227;border-radius:999px;padding:7px 12px;background:#fffdf7;font-size:14px}
 main{max-width:920px;margin:auto;padding:16px}
 .modes{display:flex;gap:10px;justify-content:center;margin:10px 0 16px;flex-wrap:wrap}
+.shareBox{max-width:640px;margin:0 auto 16px;background:#fffdf7;border:2px solid #c9a227;border-radius:18px;padding:14px 16px;text-align:center;box-shadow:0 6px 20px #0002}.shareBox p{margin:0 0 10px;font-weight:bold}.shareBox textarea{width:100%;font:inherit;font-size:16px;line-height:1.45;padding:12px;border-radius:12px;border:2px solid #c9a227;background:#fff8ec;color:#14264c;resize:vertical}.shareBox .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .switchConfirm{max-width:640px;margin:0 auto 16px;background:#fff3cd;border:2px solid #c9a227;border-radius:18px;padding:14px 16px;text-align:center;font-weight:bold;box-shadow:0 6px 20px #0002}.switchConfirm p{margin:0 0 10px}.switchConfirm .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 button{font:inherit;cursor:pointer;border-radius:999px;border:2px solid #c9a227;padding:11px 18px;background:#fff;color:#14264c;font-weight:bold}
 button.active,button.primary{background:#14264c;color:#f2d67c}
@@ -29,8 +30,9 @@ footer{text-align:center;padding:24px}.controls{display:flex;gap:10px;justify-co
 <main>
 <div class="modes"><button id="modeEms" type="button" class="active" aria-pressed="true">🔤 Decode EMS</button><button id="modeColor" type="button" aria-pressed="false">🎨 Select the Color</button><button id="soundToggle" type="button" aria-pressed="false" title="Turn the correct-answer chime on or off">🔊 Sound on</button></div>
 <div id="switchConfirm" class="switchConfirm" hidden role="alertdialog" aria-labelledby="switchConfirmText"><p id="switchConfirmText"></p><div class="row"><button id="switchYes" type="button" class="primary">Yes, switch</button><button id="switchNo" type="button">Cancel — keep my streak</button></div></div>
-<div class="controls"><label>Level<select id="level"><option value="beginner">🌱 Beginner</option><option value="intermediate" selected>⭐ Intermediate</option><option value="expert">👑 Expert</option></select></label><label>Timer<select id="timerSel"><option value="0">Off</option><option value="60">60 seconds</option><option value="30">30 seconds</option><option value="15">15 seconds</option></select></label><button id="dailyBtn" type="button">📅 Daily Cat</button><button id="shareBtn" type="button">📣 Share my best streak</button></div>
-<div class="score"><span>Score: <b id="score">0</b></span><span>Streak: <b id="streak">0</b></span><span>Best streak: <b id="bestStreak">0</b></span><span>Cat: <b id="round">1</b></span><span id="timerWrap" hidden>Time: <b id="timer">--</b></span></div>
+<div class="controls"><label>Level<select id="level"><option value="beginner">🌱 Beginner</option><option value="intermediate" selected>⭐ Intermediate</option><option value="expert">👑 Expert</option></select></label><label>Timer<select id="timerSel"><option value="0">Off</option><option value="60">60 seconds</option><option value="30">30 seconds</option><option value="15">15 seconds</option></select></label><button id="dailyBtn" type="button">📅 Daily Cat</button><button id="shareBtn" type="button">📣 Share my high score</button></div>
+<div class="score"><span>Score: <b id="score">0</b></span><span>Streak: <b id="streak">0</b></span><span>Best streak: <b id="bestStreak">0</b></span><span>Best score: <b id="bestScore">0</b></span><span>Cat: <b id="round">1</b></span><span id="timerWrap" hidden>Time: <b id="timer">--</b></span></div>
+<div id="shareBox" class="shareBox" hidden><p>📣 Share your high score — copy this message:</p><textarea id="shareText" readonly rows="6" aria-label="Share message"></textarea><div class="row"><button id="copyShareBtn" type="button" class="primary">📋 Copy message</button><button id="closeShareBtn" type="button">Close</button></div></div>
 <div id="dailyBadge"></div>
 <section class="card">
 <img id="catImg" alt="DesertCrown watercolor British cat">
@@ -51,7 +53,10 @@ const MOD={s:"Silver",y:"Golden"};
 const CODE={"01":"Van / high white","03":"Bicolor white","09":"Low white","11":"Shaded","12":"Shell / chinchilla","21":"Tabby (unspecified)","22":"Classic tabby","23":"Mackerel tabby","24":"Spotted tabby","25":"Ticked tabby","31":"Sepia","32":"Mink","33":"Colorpoint","61":"Blue eyes (DBE)","62":"Orange / copper eyes","63":"Odd eyes","64":"Green eyes","65":"Golden / yellow eyes","66":"Aquamarine eyes","67":"Deep blue eyes"};
 let mode="ems",cat=null,score=0,streak=0,round=0,used=[],locked=false,level="intermediate",isDaily=false,timerSecs=0,timeLeft=0,timerId=null,correctCount=0;
 const store={get(k,d){try{let v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let bestStreak=store.get("dcDecodeBestStreak",0);
+let bests=store.get("dcDecodeBestsByMode",null);
+if(!bests||typeof bests!=="object")bests={ems:{streak:+store.get("dcDecodeBestStreak",0)||0,score:0},color:{streak:0,score:0}};
+["ems","color"].forEach(m=>{if(!bests[m])bests[m]={streak:0,score:0};bests[m].streak=+bests[m].streak||0;bests[m].score=+bests[m].score||0});
+let bestStreak=Math.max(bests.ems.streak,bests.color.streak);
 const $=id=>document.getElementById(id);
 let muted=false;try{muted=localStorage.getItem("dcDecodeEmsMuted")==="1"}catch(e){}
 let audioCtx=null,audioUnlocked=false;
@@ -66,10 +71,15 @@ function levelPool(){let pool=CATS.filter(c=>catLevel(c)===level);return pool.le
 function pickCat(){isDaily=false;let all=levelPool(),pool=all.filter(c=>!used.includes(c.key));if(!pool.length){used=[];pool=all}cat=pool[Math.floor(Math.random()*pool.length)];used.push(cat.key);round++}
 function dailyCat(){let d=new Date(),key=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(),h=0;for(let ch of key)h=(h*31+ch.charCodeAt(0))>>>0;cat=CATS[h%CATS.length];isDaily=true;round++;let done=store.get("dcDecodeDailyDone","")===key;$("dailyBadge").innerHTML='<span class="badge">📅 Daily Cat · '+key+(done?" · completed ✓":"")+'</span>';render()}
 function stopTimer(){if(timerId)clearInterval(timerId);timerId=null}
-function startTimer(){stopTimer();timerSecs=+$("timerSel").value;$("timerWrap").hidden=!timerSecs;if(!timerSecs)return;timeLeft=timerSecs;showTimer();timerId=setInterval(()=>{if(locked){stopTimer();return}timeLeft--;showTimer();if(timeLeft<=0){stopTimer();streak=0;$("streak").textContent=0;$("msg").textContent="⏰ Time's up! Streak reset — keep trying this cat, or tap Next after you get it right.";startTimer()}},1000)}
+function startTimer(){stopTimer();timerSecs=+$("timerSel").value;$("timerWrap").hidden=!timerSecs;if(!timerSecs)return;timeLeft=timerSecs;showTimer();timerId=setInterval(()=>{if(locked){stopTimer();return}timeLeft--;showTimer();if(timeLeft<=0){stopTimer();saveBests();streak=0;$("streak").textContent=0;$("msg").textContent="⏰ Time's up! Streak reset — keep trying this cat, or tap Next after you get it right.";startTimer()}},1000)}
 function showTimer(){$("timer").textContent=timeLeft+"s";$("timer").className=timeLeft<=5?"urgent":""}
-function saveBests(){if(streak>bestStreak){bestStreak=streak;store.set("dcDecodeBestStreak",bestStreak)}$("bestStreak").textContent=bestStreak}
-async function shareStreak(){saveBests();let text="🐱 I got a best streak of "+bestStreak+" on DesertCrown's Decode the EMS genetics game! Can you beat it? Play here: https://www.desertcrowncattery.com/home/decode-ems";try{if(navigator.share){await navigator.share({title:"Decode the EMS",text,url:"https://www.desertcrowncattery.com/home/decode-ems"})}else{await navigator.clipboard.writeText(text);$("msg").textContent="📋 Best-streak message copied — paste it anywhere to challenge a friend!"}}catch(e){if(e&&e.name!=="AbortError")$("msg").textContent=text}}
+function modeName(m){return m==="ems"?"Decode EMS":"Select the Color"}
+function updateBestUI(){$("bestStreak").textContent=bests[mode].streak;$("bestScore").textContent=bests[mode].score}
+function saveBests(){let b=bests[mode];if(streak>b.streak)b.streak=streak;if(score>b.score)b.score=score;bestStreak=Math.max(bests.ems.streak,bests.color.streak);store.set("dcDecodeBestsByMode",bests);store.set("dcDecodeBestStreak",bestStreak);updateBestUI()}
+function shareMessage(){saveBests();let highMode=bests.color.score>bests.ems.score?"color":bests.ems.score>bests.color.score?"ems":bests.color.streak>bests.ems.streak?"color":bests.ems.streak>bests.color.streak?"ems":mode;let high=bests[highMode],otherMode=highMode==="ems"?"color":"ems",other=bests[otherMode];let lines=[];if(high.score>0||high.streak>0)lines.push("🏆 I scored a high score of "+high.score+" points with a best streak of "+high.streak+" on "+modeName(highMode)+" in DesertCrown's Decode the EMS genetics game!");else lines.push("🐱 I'm playing DesertCrown's Decode the EMS genetics game — Decode EMS and Select the Color!");if(other.score>0||other.streak>0)lines.push((otherMode==="ems"?"🔤 ":"🎨 ")+"My "+modeName(otherMode)+" high score: "+other.score+" points (best streak "+other.streak+").");lines.push("🐱 New here? Come play, study, and learn British cat color genetics — can you beat my score?");lines.push("👉 Play here: https://www.desertcrowncattery.com/home/decode-ems");return lines.join("\n")}
+function showShareBox(text){$("shareText").value=text;$("shareBox").hidden=false;if($("shareBox").scrollIntoView)$("shareBox").scrollIntoView({block:"nearest",behavior:"smooth"})}
+async function copyShareText(){let text=$("shareText").value||shareMessage();showShareBox(text);try{await navigator.clipboard.writeText(text);$("msg").textContent="📋 High-score message copied — paste it anywhere to invite friends to play!";return true}catch(e){let ta=$("shareText");ta.focus();ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(err){}$("msg").textContent=ok?"📋 High-score message copied — paste it anywhere to invite friends to play!":"📋 Copy didn't work here — the message is selected above, tap Copy to grab it.";return ok}}
+async function shareStreak(){let text=shareMessage();showShareBox(text);if(navigator.share){try{await navigator.share({title:"Decode the EMS — DesertCrown Cattery",text});$("msg").textContent="📣 Thanks for sharing! Your high-score message is also in the box above if you want to copy it.";return}catch(e){if(e&&e.name==="AbortError"){$("msg").textContent="📣 No problem — your high-score message is in the box above, ready to copy.";return}$("msg").textContent="📣 Sharing didn't open here — copy your high-score message from the box above.";return}}await copyShareText()}
 const NEAR_CODE={"01":["03","09"],"03":["01","09"],"09":["01","03"],"11":["12","21"],"12":["11","21"],"21":["22","23"],"22":["23","24"],"23":["22","24"],"24":["22","23"],"25":["21","23"],"31":["32","33"],"32":["31","33"],"33":["31","32"],"61":["63","67"],"63":["61","64"],"64":["65","66"],"65":["64","62"],"62":["65","64"],"66":["64","67"],"67":["61","66"]};
 function parts(ems){let t=ems.split(/\s+/);let out=[{code:t[0],label:"Breed — "+t[0],answer:BREED[t[0]],pool:Object.values(BREED),near:Object.values(BREED)}];
  let col=t[1];let base=col.replace(/[sy]$/,"");let mod=/[sy]$/.test(col)&&col.length>1?col.slice(-1):"";
@@ -94,7 +104,7 @@ function nearMissNames(c){let n=c.name,out=[];const add=x=>{if(x&&x!==n&&!out.in
  // Coat length as a final one-trait difference.
  if(n.endsWith(" longhair"))add(n.replace(/ longhair$/,""));else if(out.length<2)add(n+" longhair");
  return out}
-function render(){locked=false;$("next").disabled=true;$("check").disabled=false;$("msg").textContent="";$("score").textContent=score;$("streak").textContent=streak;$("round").textContent=round;$("bestStreak").textContent=bestStreak;if(!isDaily)$("dailyBadge").innerHTML="";
+function render(){locked=false;$("next").disabled=true;$("check").disabled=false;$("msg").textContent="";$("score").textContent=score;$("streak").textContent=streak;$("round").textContent=round;updateBestUI();if(!isDaily)$("dailyBadge").innerHTML="";
  $("catImg").src=cat.img;$("catImg").alt="Watercolor cat to identify";
  if(mode==="ems"){$("emsBox").textContent=cat.ems;$("prompt").textContent="Choose the right meaning for every part of this EMS code. All must be correct before the next cat appears.";
   $("game").innerHTML='<div class="grid">'+parts(cat.ems).map((p,i)=>'<div><label>'+p.label+'<select data-i="'+i+'" data-answer="'+p.answer.replace(/"/g,"&quot;")+'"><option value="">Choose one…</option>'+options(p.answer,p.pool,level==="expert"?p.near:null).map(o=>'<option>'+o+'</option>').join("")+'</select></label></div>').join("")+'</div>';
@@ -123,7 +133,7 @@ let lastSoundTap=0;$("soundToggle").onclick=()=>{unlockAudio();const now=Date.no
 $("level").onchange=e=>{level=e.target.value;used=[];pickCat();render();$("msg").textContent="Level: "+level+" — "+levelPool().length+" cats in this level."};
 $("timerSel").onchange=()=>startTimer();
 $("dailyBtn").onclick=dailyCat;
-$("shareBtn").onclick=shareStreak;
+$("shareBtn").onclick=shareStreak;$("copyShareBtn").onclick=copyShareText;$("closeShareBtn").onclick=()=>{$("shareBox").hidden=true};
 updateSoundToggle();
 pickCat();render();
 </script></body></html>
