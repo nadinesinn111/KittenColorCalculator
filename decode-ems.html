@@ -48,9 +48,12 @@ const CODE={"01":"Van / high white","03":"Bicolor white","09":"Low white","11":"
 let mode="ems",cat=null,score=0,streak=0,round=0,used=[],locked=false;
 const $=id=>document.getElementById(id);
 let muted=false;try{muted=localStorage.getItem("dcDecodeEmsMuted")==="1"}catch(e){}
-let audioCtx=null;
-function updateSoundToggle(){$("soundToggle").textContent=muted?"🔇 Sound off":"🔊 Sound on";$("soundToggle").setAttribute("aria-pressed",muted?"true":"false")}
-function playChime(){if(muted)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=audioCtx||new AC();if(audioCtx.state==="suspended")audioCtx.resume();const t=audioCtx.currentTime+0.02;[659.25,987.77,1318.51].forEach((freq,i)=>{const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type="sine";osc.frequency.value=freq;const start=t+i*0.11;gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(0.12,start+0.02);gain.gain.exponentialRampToValueAtTime(0.0001,start+0.55);osc.connect(gain).connect(audioCtx.destination);osc.start(start);osc.stop(start+0.6)})}catch(e){}}
+let audioCtx=null,audioUnlocked=false;
+function updateSoundToggle(){$("soundToggle").textContent=muted?"🔇 Sound off — tap to turn on":"🔊 Sound on — tap to test";$("soundToggle").setAttribute("aria-pressed",muted?"true":"false")}
+function ensureAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audioCtx=audioCtx||new AC();if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx}catch(e){return null}}
+function unlockAudio(){const ctx=ensureAudio();if(!ctx||audioUnlocked)return;try{const buf=ctx.createBuffer(1,1,22050),src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);src.start(0);audioUnlocked=true}catch(e){}}
+["pointerdown","touchend","click","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+async function playChime(){if(muted)return;const ctx=ensureAudio();if(!ctx)return;try{if(ctx.state!=="running")await ctx.resume()}catch(e){}unlockAudio();try{const master=ctx.createGain();master.gain.value=0.9;const comp=ctx.createDynamicsCompressor();master.connect(comp).connect(ctx.destination);const t=ctx.currentTime+0.03;[659.25,987.77,1318.51,1567.98].forEach((freq,i)=>{const start=t+i*0.13;[["triangle",0.55],["sine",0.35]].forEach(([type,vol])=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(vol,start+0.02);gain.gain.exponentialRampToValueAtTime(0.0001,start+0.7);osc.connect(gain).connect(master);osc.start(start);osc.stop(start+0.75)})})}catch(e){}}
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 function pickCat(){let pool=CATS.filter(c=>!used.includes(c.key));if(!pool.length){used=[];pool=CATS}cat=pool[Math.floor(Math.random()*pool.length)];used.push(cat.key);round++}
 function parts(ems){let t=ems.split(/\s+/);let out=[{code:t[0],label:"Breed — "+t[0],answer:BREED[t[0]],pool:Object.values(BREED)}];
@@ -78,7 +81,7 @@ function win(text){playChime();locked=true;score+=10;streak++;$("score").textCon
 $("check").onclick=check;$("next").onclick=()=>{pickCat();render()};
 $("modeEms").onclick=()=>{mode="ems";$("modeEms").classList.add("active");$("modeColor").classList.remove("active");render()};
 $("modeColor").onclick=()=>{mode="color";$("modeColor").classList.add("active");$("modeEms").classList.remove("active");render()};
-$("soundToggle").onclick=()=>{muted=!muted;try{localStorage.setItem("dcDecodeEmsMuted",muted?"1":"0")}catch(e){}updateSoundToggle();if(!muted)playChime()};
+let lastSoundTap=0;$("soundToggle").onclick=()=>{unlockAudio();const now=Date.now();if(muted){muted=false;try{localStorage.setItem("dcDecodeEmsMuted","0")}catch(e){}updateSoundToggle();playChime();lastSoundTap=now;return}if(now-lastSoundTap<3000){muted=true;try{localStorage.setItem("dcDecodeEmsMuted","1")}catch(e){}updateSoundToggle();lastSoundTap=0;return}lastSoundTap=now;playChime();if(!$("msg").textContent)$("msg").textContent="🔊 Sound test — tap Sound again within 3 seconds to mute."};
 updateSoundToggle();
 pickCat();render();
 </script></body></html>
