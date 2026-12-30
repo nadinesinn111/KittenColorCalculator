@@ -762,17 +762,18 @@ footer a:hover{color:#fff3d9}
 .dc-sale-wrap{position:relative;display:block}
 .dc-sale-badge{position:absolute;top:12px;left:12px;z-index:5;background:#8a5a12;color:#fff;font-family:Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:.14em;padding:7px 12px;border-radius:999px;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 img.dc-zoomable{cursor:zoom-in}
-.dc-lightbox{position:fixed;inset:0;z-index:99999;background:rgba(20,12,6,.94);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+/* Anchored (not fixed): Google Sites embeds these pages in a tall iframe, so a fixed inset:0 dialog centers in the whole iframe height, far off-screen. JS sets top to the clicked thumbnail's document position. Height is capped because vh also measures the tall iframe, not the phone screen. */
+.dc-lightbox{position:absolute;left:0;right:0;top:0;height:min(90vh,780px);z-index:99999;background:rgba(20,12,6,.94);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
 .dc-lightbox.open{display:flex}
-.dc-lightbox figure{margin:0;max-width:96vw;max-height:94vh;text-align:center}
-.dc-lightbox img{max-width:96vw;max-height:84vh;width:auto;height:auto;object-fit:contain;border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.55);background:#fff}
+.dc-lightbox figure{margin:0;max-width:96vw;max-height:100%;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dc-lightbox img{max-width:96vw;max-height:calc(min(90vh,780px) - 96px);min-height:0;width:auto;height:auto;object-fit:contain;border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.55);background:#fff}
 .dc-lightbox figcaption{color:#fff7e6;font-family:Arial,sans-serif;font-size:15px;line-height:1.45;margin-top:12px;max-width:900px}
 .dc-lb-btn{position:absolute;z-index:2;border:1px solid rgba(255,247,230,.55);background:rgba(58,38,20,.82);color:#fff7e6;border-radius:999px;min-width:48px;min-height:48px;font-size:28px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 14px}
 .dc-lb-close{top:16px;right:16px}
 .dc-lb-prev{left:14px;top:50%;transform:translateY(-50%)}
 .dc-lb-next{right:14px;top:50%;transform:translateY(-50%)}
 .dc-lb-count{position:absolute;top:22px;left:18px;color:#fff7e6;font-family:Arial,sans-serif;font-size:14px;background:rgba(58,38,20,.72);padding:7px 11px;border-radius:999px}
-@media(max-width:640px){.dc-lightbox{padding:10px}.dc-lightbox img{max-height:80vh}.dc-lb-prev{left:8px}.dc-lb-next{right:8px}.dc-lb-btn{min-width:44px;min-height:44px}}
+@media(max-width:640px){.dc-lightbox{padding:10px;height:min(90vh,640px)}.dc-lightbox img{max-height:calc(min(90vh,640px) - 86px)}.dc-lb-prev{left:8px}.dc-lb-next{right:8px}.dc-lb-btn{min-width:44px;min-height:44px}}
 </style>
 <script>
 (function(){
@@ -804,7 +805,9 @@ img.dc-zoomable{cursor:zoom-in}
   box.innerHTML='<div class="dc-lb-count" aria-live="polite"></div><button type="button" class="dc-lb-btn dc-lb-close" aria-label="Close enlarged photo">&times;</button><button type="button" class="dc-lb-btn dc-lb-prev" aria-label="Previous photo">&#8249;</button><figure><img alt=""><figcaption></figcaption></figure><button type="button" class="dc-lb-btn dc-lb-next" aria-label="Next photo">&#8250;</button>';
   document.body.appendChild(box);
   var big=box.querySelector('figure img'),cap=box.querySelector('figcaption'),count=box.querySelector('.dc-lb-count');
-  var group=[],index=0,lastFocus=null,touchX=null;
+  var group=[],index=0,lastFocus=null,lastImg=null,touchX=null;
+  function docTop(el){var r=el.getBoundingClientRect();return r.top+(window.pageYOffset||document.documentElement.scrollTop||0);}
+  function anchor(img){box.style.top=Math.max(0,Math.round(docTop(img)-12))+'px';}
   function groupFor(img){
     var host=img.closest('.transformation-timeline,[class*="gallery"]')||img.closest('article,.card,.listing-card,.cat,.sister,figure,section');
     var imgs=host?Array.from(host.querySelectorAll('img')).filter(function(x){return x!==big}):[];
@@ -820,8 +823,8 @@ img.dc-zoomable{cursor:zoom-in}
     box.querySelector('.dc-lb-prev').style.display=group.length>1?'flex':'none';
     box.querySelector('.dc-lb-next').style.display=group.length>1?'flex':'none';
   }
-  function open(img){group=groupFor(img);lastFocus=document.activeElement;box.classList.add('open');document.body.style.overflow='hidden';show(group.indexOf(img));box.querySelector('.dc-lb-close').focus();}
-  function close(){box.classList.remove('open');document.body.style.overflow='';big.removeAttribute('src');if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+  function open(img){group=groupFor(img);lastFocus=document.activeElement;lastImg=img;anchor(img);box.classList.add('open');show(group.indexOf(img));requestAnimationFrame(function(){box.scrollIntoView({block:'start',behavior:'instant'});try{box.querySelector('.dc-lb-close').focus({preventScroll:true});}catch(e){}});}
+  function close(){box.classList.remove('open');big.removeAttribute('src');if(lastImg)lastImg.scrollIntoView({block:'center',behavior:'instant'});if(lastFocus&&lastFocus.focus){try{lastFocus.focus({preventScroll:true});}catch(e){lastFocus.focus();}}}
   document.querySelectorAll('img').forEach(function(img){
     if(img===big)return;
     img.classList.add('dc-zoomable');img.title='Tap to enlarge';
@@ -835,6 +838,7 @@ img.dc-zoomable{cursor:zoom-in}
   box.querySelector('.dc-lb-next').addEventListener('click',function(e){e.stopPropagation();show(index+1);});
   box.addEventListener('click',function(e){if(e.target===box)close();});
   document.addEventListener('keydown',function(e){if(!box.classList.contains('open'))return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')show(index-1);else if(e.key==='ArrowRight')show(index+1);});
+  window.addEventListener('resize',function(){if(box.classList.contains('open')&&lastImg)anchor(lastImg);});
   box.addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;},{passive:true});
   box.addEventListener('touchend',function(e){if(touchX===null)return;var dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>45)show(index+(dx<0?1:-1));touchX=null;},{passive:true});
 })();
