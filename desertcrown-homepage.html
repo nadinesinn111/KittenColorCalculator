@@ -899,7 +899,7 @@ img.dc-zoomable.dc-ip-active{outline:3px solid #c9a24b;outline-offset:2px}
     if(lastImg){lastImg.scrollIntoView({block:'center',behavior:'instant'});try{lastImg.focus({preventScroll:true});}catch(e){}}
   }
   document.querySelectorAll('img').forEach(function(img){
-    if(img===big)return;
+    if(img===big||img.closest('.gen-slide'))return; // Carousel posters navigate to their lesson; never open the photo enlarger.
     img.classList.add('dc-zoomable');img.title='Tap to enlarge';
     if(!img.hasAttribute('tabindex'))img.tabIndex=0;
     img.setAttribute('role','button');img.setAttribute('aria-label','Enlarge photo: '+(img.alt||'DesertCrown cat'));
