@@ -26,7 +26,7 @@ footer{text-align:center;padding:24px}
 <header><div>👑 DesertCrown Cattery</div><h1>Decode the <em>EMS</em></h1><p class="sub">One cat. Every code. Get them all right to unlock the next cat.</p></header>
 <nav><a href="https://www.desertcrowncattery.com/">Home</a><a href="https://www.desertcrowncattery.com/home/kitten-calculator">Kitten Calculator</a><a href="https://www.desertcrowncattery.com/home/genetics-series">Genetics Series</a><a href="https://www.desertcrowncattery.com/home/find-the-cat">Find the Cat</a><a href="https://www.desertcrowncattery.com/home/decode-ems">Decode EMS</a></nav>
 <main>
-<div class="modes"><button id="modeEms" class="active">🔤 Decode EMS</button><button id="modeColor">🎨 Select the Color</button></div>
+<div class="modes"><button id="modeEms" class="active">🔤 Decode EMS</button><button id="modeColor">🎨 Select the Color</button><button id="soundToggle" type="button" aria-pressed="false" title="Turn the correct-answer chime on or off">🔊 Sound on</button></div>
 <div class="score"><span>Score: <b id="score">0</b></span><span>Streak: <b id="streak">0</b></span><span>Cat: <b id="round">1</b></span></div>
 <section class="card">
 <img id="catImg" alt="DesertCrown watercolor British cat">
@@ -47,6 +47,10 @@ const MOD={s:"Silver",y:"Golden"};
 const CODE={"01":"Van / high white","03":"Bicolor white","09":"Low white","11":"Shaded","12":"Shell / chinchilla","21":"Tabby (unspecified)","22":"Classic tabby","23":"Mackerel tabby","24":"Spotted tabby","25":"Ticked tabby","31":"Sepia","32":"Mink","33":"Colorpoint","61":"Blue eyes (DBE)","62":"Orange / copper eyes","63":"Odd eyes","64":"Green eyes","65":"Golden / yellow eyes","66":"Aquamarine eyes","67":"Deep blue eyes"};
 let mode="ems",cat=null,score=0,streak=0,round=0,used=[],locked=false;
 const $=id=>document.getElementById(id);
+let muted=false;try{muted=localStorage.getItem("dcDecodeEmsMuted")==="1"}catch(e){}
+let audioCtx=null;
+function updateSoundToggle(){$("soundToggle").textContent=muted?"🔇 Sound off":"🔊 Sound on";$("soundToggle").setAttribute("aria-pressed",muted?"true":"false")}
+function playChime(){if(muted)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=audioCtx||new AC();if(audioCtx.state==="suspended")audioCtx.resume();const t=audioCtx.currentTime+0.02;[659.25,987.77,1318.51].forEach((freq,i)=>{const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type="sine";osc.frequency.value=freq;const start=t+i*0.11;gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(0.12,start+0.02);gain.gain.exponentialRampToValueAtTime(0.0001,start+0.55);osc.connect(gain).connect(audioCtx.destination);osc.start(start);osc.stop(start+0.6)})}catch(e){}}
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 function pickCat(){let pool=CATS.filter(c=>!used.includes(c.key));if(!pool.length){used=[];pool=CATS}cat=pool[Math.floor(Math.random()*pool.length)];used.push(cat.key);round++}
 function parts(ems){let t=ems.split(/\s+/);let out=[{code:t[0],label:"Breed — "+t[0],answer:BREED[t[0]],pool:Object.values(BREED)}];
@@ -70,9 +74,11 @@ function check(){if(locked)return;
  }else{let sel=document.querySelector('.choice[data-sel="1"]');if(!sel){$("msg").textContent="Select a color first.";return}
   if(sel.dataset.v===cat.name){sel.classList.add("active");win("🎉 Correct! This is "+cat.name+" ("+cat.ems+").")}else{streak=0;$("streak").textContent=0;$("msg").textContent="Not that one — look again at the coat, pattern, white and eyes."}
  }}
-function win(text){locked=true;score+=10;streak++;$("score").textContent=score;$("streak").textContent=streak;$("msg").textContent=text;$("emsBox").textContent=cat.ems;$("next").disabled=false;$("check").disabled=true}
+function win(text){playChime();locked=true;score+=10;streak++;$("score").textContent=score;$("streak").textContent=streak;$("msg").textContent=text;$("emsBox").textContent=cat.ems;$("next").disabled=false;$("check").disabled=true}
 $("check").onclick=check;$("next").onclick=()=>{pickCat();render()};
 $("modeEms").onclick=()=>{mode="ems";$("modeEms").classList.add("active");$("modeColor").classList.remove("active");render()};
 $("modeColor").onclick=()=>{mode="color";$("modeColor").classList.add("active");$("modeEms").classList.remove("active");render()};
+$("soundToggle").onclick=()=>{muted=!muted;try{localStorage.setItem("dcDecodeEmsMuted",muted?"1":"0")}catch(e){}updateSoundToggle();if(!muted)playChime()};
+updateSoundToggle();
 pickCat();render();
 </script></body></html>
