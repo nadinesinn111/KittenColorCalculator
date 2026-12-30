@@ -93,8 +93,9 @@ function check(){if(locked)return;
  }}
 function win(text){playChime();stopTimer();locked=true;let pts=level==="expert"?30:level==="intermediate"?20:10;if(timerSecs&&timeLeft>0)pts+=Math.ceil(timeLeft/5);if(isDaily){let d=new Date(),key=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();if(store.get("dcDecodeDailyDone","")!==key){pts+=25;store.set("dcDecodeDailyDone",key);text+=" 📅 Daily Cat complete (+25 bonus)!"}else text+=" 📅 Daily Cat complete!"}score+=pts;streak++;correctCount++;saveBests();text+=" +"+pts+" points.";$("score").textContent=score;$("streak").textContent=streak;$("msg").textContent=text;$("emsBox").textContent=cat.ems;$("next").disabled=false;$("check").disabled=true}
 $("check").onclick=check;$("next").onclick=()=>{pickCat();render()};
-$("modeEms").onclick=()=>{mode="ems";$("modeEms").classList.add("active");$("modeColor").classList.remove("active");render()};
-$("modeColor").onclick=()=>{mode="color";$("modeColor").classList.add("active");$("modeEms").classList.remove("active");render()};
+function setMode(nextMode){if(nextMode===mode)return;if(streak>0||score>0){if(!confirm("Are you sure? Switching modes will reset your streak and score."))return;saveBests();score=0;streak=0;round=0;used=[];correctCount=0;mode=nextMode;$("modeEms").classList.toggle("active",mode==="ems");$("modeColor").classList.toggle("active",mode==="color");pickCat();render();return}mode=nextMode;$("modeEms").classList.toggle("active",mode==="ems");$("modeColor").classList.toggle("active",mode==="color");render()}
+$("modeEms").onclick=()=>setMode("ems");
+$("modeColor").onclick=()=>setMode("color");
 let lastSoundTap=0;$("soundToggle").onclick=()=>{unlockAudio();const now=Date.now();if(muted){muted=false;try{localStorage.setItem("dcDecodeEmsMuted","0")}catch(e){}updateSoundToggle();playChime();lastSoundTap=now;return}if(now-lastSoundTap<3000){muted=true;try{localStorage.setItem("dcDecodeEmsMuted","1")}catch(e){}updateSoundToggle();lastSoundTap=0;return}lastSoundTap=now;playChime();if(!$("msg").textContent)$("msg").textContent="🔊 Sound test — tap Sound again within 3 seconds to mute."};
 $("level").onchange=e=>{level=e.target.value;used=[];pickCat();render();$("msg").textContent="Level: "+level+" — "+levelPool().length+" cats in this level."};
 $("timerSel").onchange=()=>startTimer();
