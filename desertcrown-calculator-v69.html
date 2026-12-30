@@ -4958,6 +4958,9 @@ pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe,
 .dc-cal-btn{background:#c9a227;color:#fff;border:0;border-radius:999px;padding:11px 18px;font-weight:800;cursor:pointer;margin:6px 6px 6px 0}
 .dc-cal-btn2{background:#fff;color:#3b2f12;border:2px solid #c9a227;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
 .dc-upgrade{background:#3b2f12;color:#ffe9a8;border-radius:12px;padding:14px;margin:12px 0;font-weight:700}
+.dc-preview-banner{background:#fff3d6;border:2px solid #c9a227;color:#5c3d00;border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:800;text-align:center}
+.dc-cal-success{background:#eaf5ea;border:2px solid #2e6b34;color:#1e4a23;border-radius:12px;padding:14px;margin:12px 0;font-weight:800}
+.dc-cal-form input.dc-field-error{border:3px solid #b00020;background:#fff0f0}
 .dc-timeline{margin:8px 0 0 18px;padding:0}.dc-timeline li{margin:5px 0}
 #dc-save-pairing-cal{display:block;margin:14px auto;background:#c9a227;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800;cursor:pointer;font-size:15px}
 </style>
@@ -5008,7 +5011,7 @@ function ensureUI(){
    btn.addEventListener('click',function(){
      var sire=(document.querySelector('#dc-sire-panel .dc-parent-head .dc-note b')||{}).textContent||'Sire';
      var dam=(document.querySelector('#dc-dam-panel .dc-parent-head .dc-note b')||{}).textContent||'Dam';
-     openTab('calendar',{sire:sire.trim(),dam:dam.trim()});
+     openTab('calendar',{sire:sire.trim(),dam:dam.trim(),mating:diso(new Date()),fromPairing:true});
    });
    links.parentNode.insertBefore(btn,links);
  }
@@ -5028,27 +5031,30 @@ function openTab(tab,prefill){
    var cats=[];try{cats=JSON.parse(localStorage.getItem('dcPresetCats')||'[]')}catch(e){}
    inner.innerHTML=head('🐾 Saved Cats')+'<div class="dc-cal-card">'+(cats.length?cats.map(function(c){return '<p><b>'+esc(c.name)+'</b> — '+esc(c.colorName||'')+' '+esc(c.ems||'')+'</p>'}).join(''):'<p>No saved cats yet. Use “Save this cat as preset” in Build this cat on the calculator.</p>')+'</div>';bindBack();return}
  // calendar
- if(!unlocked()){inner.innerHTML=head('📅 Kitten Calendar — Pro')+lockedHtml('One master calendar for all your pairs — color-coded, pregnancy countdown, due window, milestones, weights and first-food prompts. <b>Track up to 10 pairs included with Pro.</b> Need more than 10? That will be a paid upgrade.');bindBack();bindUnlock();return}
+ if(!unlocked()){inner.innerHTML=head('📅 Kitten Calendar — Pro')+previewBanner()+lockedHtml('One master calendar for all your pairs — color-coded, pregnancy countdown, due window, milestones, weights and first-food prompts. <b>Track up to 10 pairs included with Pro.</b> Need more than 10? That will be a paid upgrade.');bindBack();bindUnlock();return}
  renderCalendar(prefill);
 }
 function head(t){return '<button type="button" class="dc-cal-btn2" id="dc-cal-back">← Back to Calculator</button><h2>'+t+'</h2>'}
+function previewBanner(){return '<div class="dc-preview-banner" role="status">🚧 Kitten Calendar is still being updated — Pro preview</div>'}
 function lockedHtml(t){return '<div class="dc-cal-card"><p>'+t+'</p><button type="button" class="dc-cal-btn" id="dc-cal-unlock">Unlock Pro</button></div>'}
 function bindBack(){var b=document.getElementById('dc-cal-back');if(b)b.onclick=closePage}
 function bindUnlock(){var b=document.getElementById('dc-cal-unlock');if(b)b.onclick=function(){closePage();var t=document.getElementById('dc-pro-unlock-toggle');if(t){t.scrollIntoView();if(t.getAttribute('aria-expanded')!=='true')t.click();}}}
-function renderCalendar(prefill){
+function renderCalendar(prefill,notice){
  var pairs=load(), inner=document.getElementById('dc-cal-inner');
  if(!viewMonth){var n=new Date();viewMonth=new Date(n.getFullYear(),n.getMonth(),1)}
  var editing=pairs.filter(function(p){return p.id===editingId})[0]||null;
  var f=editing||prefill||{};
- var html=head('📅 Kitten Calendar — Master Calendar')
+ var html=head('📅 Kitten Calendar — Master Calendar')+previewBanner()
+ +(notice?'<div class="dc-cal-success" id="dc-cal-success" role="status">'+esc(notice)+'</div>':'')
  +'<p><b>'+pairs.length+' / '+LIMIT+' pairs</b> tracked. Every pair gets its own color on the one master calendar. General guide only — typical timing, every litter differs, follow your vet. Not veterinary advice.</p>'
- +'<div id="dc-cal-msg"></div>'
- +'<div class="dc-cal-card"><h3>'+(editing?'Edit pair':'Add a pairing')+'</h3><div class="dc-cal-form">'
+ +'<div class="dc-cal-card"><h3>'+(editing?'Edit pair':(f.fromPairing?'Save this pairing':'Add a pairing'))+'</h3>'
+ +(f.fromPairing&&!editing?'<p><b>One more tap:</b> check the mating date (set to today — change it if they mated on a different day), then tap <b>Save pairing to calendar</b> below.</p>':'')
+ +'<div id="dc-cal-msg" aria-live="polite"></div><div class="dc-cal-form">'
  +'<label>Sire name<input id="dc-cal-sire" value="'+esc(f.sire||'')+'" placeholder="Magic"></label>'
  +'<label>Dam name<input id="dc-cal-dam" value="'+esc(f.dam||'')+'" placeholder="Bubbles"></label>'
  +'<label>Mating date<input id="dc-cal-mating" type="date" value="'+esc(f.mating||'')+'"></label>'
  +'<label>Birth date (if born)<input id="dc-cal-birth" type="date" value="'+esc(f.birth||'')+'"></label>'
- +'</div><button type="button" class="dc-cal-btn" id="dc-cal-add">'+(editing?'Save changes':'Add to master calendar')+'</button>'
+  +'</div><button type="button" class="dc-cal-btn" id="dc-cal-add">'+(editing?'Save changes':(f.fromPairing?'📅 Save pairing to calendar':'Add to master calendar'))+'</button>'
  +(editing?'<button type="button" class="dc-cal-btn2" id="dc-cal-cancel-edit">Cancel edit</button>':'')
  +'</div>'
  +'<div class="dc-cal-card"><h3>'+viewMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</h3>'
@@ -5064,24 +5070,29 @@ function renderCalendar(prefill){
    var sire=document.getElementById('dc-cal-sire').value.trim(),dam=document.getElementById('dc-cal-dam').value.trim(),
        mating=document.getElementById('dc-cal-mating').value,birth=document.getElementById('dc-cal-birth').value;
    var msg=document.getElementById('dc-cal-msg');
-   if(!sire||!dam||!mating){msg.innerHTML='<div class="dc-upgrade">Add sire, dam, and mating date first.</div>';return}
+   ['dc-cal-sire','dc-cal-dam','dc-cal-mating'].forEach(function(id){document.getElementById(id).classList.remove('dc-field-error')});
+   if(!sire||!dam||!mating){var missing=!sire?'dc-cal-sire':(!dam?'dc-cal-dam':'dc-cal-mating');var field=document.getElementById(missing);field.classList.add('dc-field-error');msg.innerHTML='<div class="dc-upgrade">Almost there — add the '+(missing==='dc-cal-mating'?'mating date':missing==='dc-cal-sire'?'sire name':'dam name')+' (highlighted), then tap Save again. Nothing was added yet.</div>';msg.scrollIntoView({block:'center'});field.focus();return}
    var list=load();
+   var dup=list.filter(function(p){return p.id!==editingId&&p.sire.toLowerCase()===sire.toLowerCase()&&p.dam.toLowerCase()===dam.toLowerCase()&&p.mating===mating})[0];
+   if(dup&&!editingId){var m0=dparse(mating);if(m0)viewMonth=new Date(m0.getFullYear(),m0.getMonth(),1);renderCalendar(null,'✓ '+sire+' × '+dam+' is already on your master calendar for '+dfmt(dparse(mating))+'.');return}
+   var wasEditing=!!editingId;
    if(editingId){list=list.map(function(p){return p.id===editingId?Object.assign({},p,{sire:sire,dam:dam,mating:mating,birth:birth}):p});editingId=null;}
    else{
-     if(list.length>=LIMIT){msg.innerHTML='<div class="dc-upgrade">You are tracking 10 pairs — that is the Pro limit included. Tracking more than 10 pairs will cost extra to upgrade. Delete a finished pair, or upgrade when DesertCrown opens the larger calendar.</div>';return}
+     if(list.length>=LIMIT){msg.innerHTML='<div class="dc-upgrade">You are tracking 10 pairs — that is the Pro limit included. Tracking more than 10 pairs will cost extra to upgrade. Delete a finished pair, or upgrade when DesertCrown opens the larger calendar.</div>';msg.scrollIntoView({block:'center'});return}
      var used=list.map(function(p){return p.color});var color=PALETTE.filter(function(c){return used.indexOf(c)<0})[0]||PALETTE[list.length%10];
      list.push({id:'pair-'+Date.now().toString(36),sire:sire,dam:dam,mating:mating,birth:birth,color:color});
    }
-   if(!save(list)){msg.innerHTML='<div class="dc-upgrade">This browser could not save. Check private browsing/storage.</div>';return}
+   if(!save(list)){msg.innerHTML='<div class="dc-upgrade">This browser could not save. Check private browsing/storage.</div>';msg.scrollIntoView({block:'center'});return}
    var m=dparse(mating);if(m)viewMonth=new Date(m.getFullYear(),m.getMonth(),1);
-   renderCalendar();
+   renderCalendar(null,'✓ '+(wasEditing?'Saved changes to ':'Added ')+sire+' × '+dam+(wasEditing?'':' to your master calendar')+' — mated '+dfmt(m)+', due window '+dfmt(dadd(m,63))+' – '+dfmt(dadd(m,67))+'. It is saved on this device and will still be here when you come back.');
  };
  inner.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){editingId=b.dataset.edit;renderCalendar();document.getElementById('dc-cal-page').scrollTop=0}});
  inner.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){
    if(deleteArm!==b.dataset.del){deleteArm=b.dataset.del;b.textContent='Tap again to delete';return}
    save(load().filter(function(p){return p.id!==b.dataset.del}));deleteArm=null;renderCalendar();
  }});
- if(prefill&&prefill.sire){var md=document.getElementById('dc-cal-mating');if(md)md.focus();}
+ if(prefill&&prefill.fromPairing){var card=document.getElementById('dc-cal-add');if(card)card.scrollIntoView({block:'center'});}
+ if(notice){var ok=document.getElementById('dc-cal-success');if(ok)ok.scrollIntoView({block:'center'});}
 }
 function monthHtml(pairs){
  var y=viewMonth.getFullYear(),mo=viewMonth.getMonth(),first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate();
