@@ -250,6 +250,12 @@ ems:'BLH gy 09 11 61', colorLine:'Blue-cream tortie golden shaded longhair, low 
 g:{B:'BB',D:'dd',O:'Oo',I:'ii',wb:'strong',C:'CC',S:'Ss',whiteAmount:'low',eyeCode:'61',L:'ll',A:'AA',style:'shaded',dbe:'yes',dbeEyes:'blue'},
 badge:'DBE line (separate from Magic) - dominant blue eyes', badgeClass:'dc-badge-dbe',
 notes:['Low white (09): just a little white around chin and nose, maybe one white toe - no bib, no blaze \u2022 Blue and gold tortie patches show clearly \u2022 Dominant blue eyes (61) \u2022 DBE line'],
+parents:{sire:null,dam:null}},
+bubbles: {id:'bubbles', sex:'dam', name:'Bubbles', reg:'Bubbles',
+ems:'BRI by 11', colorLine:'Chocolate golden shaded, green eyes',
+g:{B:'bb',D:'DD',O:'oo',I:'ii',wb:'strong',C:'CC',S:'ss',whiteAmount:'none',eyeCode:'',L:'LL',A:'AA',style:'shaded',dbe:'no',dbeEyes:'none',W:'ww'},
+badge:'New queen - carriers not DNA-confirmed',
+notes:['Chocolate golden shaded \u2022 Dilute, colorpoint, silver and longhair carriers unknown until DNA/litters prove them'],
 parents:{sire:null,dam:null}}
 };
 Object.keys(PRESETS).forEach(function(id){ if(!PRESETS[id].g.W) PRESETS[id].g.W = 'ww'; });
@@ -269,7 +275,7 @@ sepia:'data:image/webp;base64,UklGRg4ZAABXRUJQVlA4IAIZAACQfACdASogAWgBPnk4mEikoy
 mink:'data:image/webp;base64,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'
 };
 var SIRE_IDS = ['ace','magic','chase'];
-var DAM_IDS = ['mila','sonora','solara','sage','sonoma','trina'];
+var DAM_IDS = ['mila','sonora','solara','sage','sonoma','trina','bubbles'];
 var CUSTOM_DEFAULT = {
 sire:{B:'BB',D:'DD',O:'o',I:'ii',wb:'unknown',C:'CC',S:'ss',whiteAmount:'none',eyeCode:'',L:'LL',A:'AA',style:'shaded',dbe:'no',dbeEyes:'none',W:'ww'},
 dam:{B:'BB',D:'DD',O:'oo',I:'ii',wb:'unknown',C:'CC',S:'ss',whiteAmount:'none',eyeCode:'',L:'LL',A:'AA',style:'shaded',dbe:'no',dbeEyes:'none',W:'ww'}
@@ -3061,7 +3067,7 @@ if(!presetId){ LOCI_META.forEach(function(m){ know[m.key] = 'unknown'; }); retur
 var unknownByPreset = {
 ace:['L','S'], magic:['S'], chase:['L','S'],
 mila:['B','I'], sonora:['S'], solara:['S','I'],
-sage:['B','I','S'], sonoma:['B','I','S'], trina:['B','C','S']
+sage:['B','I','S'], sonoma:['B','I','S'], trina:['B','C','S'], bubbles:['D','I','C','S','L']
 };
 (unknownByPreset[presetId] || []).forEach(function(k){ know[k] = 'unknown'; });
 if(g.wb === 'unknown') know.wb = 'unknown';
@@ -5046,6 +5052,41 @@ if(document.readyState === 'loading')
 document.addEventListener('DOMContentLoaded', initCalculator);
 else initCalculator();
 }
+
+/* Calendar preset autocomplete API: owner presets only when owner unlocked,
+   saved presets for Pro. Applying a cat loads it into the calculator so the
+   prediction (window.dcLastPrediction) is generated from its real data. */
+function dcCalendarPresetList(side){
+  var out=[];
+  if(dcOwnerUnlocked()){
+    (side==='sire'?SIRE_IDS:DAM_IDS).forEach(function(id){
+      var p=PRESETS[id],par=p.parents||{};
+      out.push({source:'owner',id:id,name:p.name,side:side,colorName:p.colorLine,ems:p.ems,
+        parentSireName:par.sire?dcPedigreeName(dcPedigreeNodeForPreset(par.sire)):'',
+        parentDamName:par.dam?dcPedigreeName(dcPedigreeNodeForPreset(par.dam)):'',
+        g:Object.assign({},p.g)});
+    });
+  }
+  if(dcProUnlocked()){
+    dcPresetCatsLoad().forEach(function(c){
+      if(c.side!==side) return;
+      out.push({source:'saved',id:c.id,name:c.name,side:side,colorName:c.colorName||'',ems:c.ems||'',
+        parentSireName:c.parentSireName||dcParentNameById(c.parentSireId)||'',
+        parentDamName:c.parentDamName||dcParentNameById(c.parentDamId)||'',
+        parentSireId:c.parentSireId||'',parentDamId:c.parentDamId||'',
+        g:Object.assign({},c.g||{})});
+    });
+  }
+  return out;
+}
+function dcCalendarApplyPreset(side,cat){
+  if(!cat) return false;
+  if(cat.source==='owner'){ if(!dcOwnerUnlocked()||!PRESETS[cat.id]) return false; loadPreset(side,cat.id); return true; }
+  var saved=dcFindPresetCat(cat.id); if(!saved) return false;
+  return dcApplyPresetCat(side,saved,false);
+}
+if(typeof window!=='undefined') window.dcCalendarPresetApi={list:dcCalendarPresetList,apply:dcCalendarApplyPreset};
+
 if(typeof module !== 'undefined' && module.exports){
 module.exports = {PRESETS:PRESETS, CONTROL_DEFS:CONTROL_DEFS, enumerateOutcomes:enumerateOutcomes,
 displayPercents:displayPercents, rarityLabel:rarityLabel,
@@ -5208,6 +5249,12 @@ pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe,
 .dc-cal-mode button[aria-checked="true"]{background:#c9a227;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .dc-cal-mode small{display:block;font-weight:600;font-size:12.5px;margin-top:3px}
 .dc-timeline{margin:8px 0 0 18px;padding:0}.dc-timeline li{margin:5px 0}
+.dc-cal-catpick{position:relative;display:flex;gap:6px}.dc-cal-catpick input{flex:1;min-width:0}.dc-cal-catpick>button{flex:0 0 46px;border:2px solid #c9a227;background:#fff8e6;border-radius:10px;font-size:18px;cursor:pointer;color:#5c3d00}
+.dc-cal-catlist{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:280px;overflow:auto;background:#fff;border:2px solid #c9a227;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.25);padding:6px}
+.dc-cal-catlist button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:10px;border-radius:9px;cursor:pointer;font:inherit;color:#3b2f12}.dc-cal-catlist button:hover,.dc-cal-catlist button:focus{background:#fff3d6}
+.dc-cal-catlist b{display:block;font-size:16px}.dc-cal-catlist span{display:block;font-size:13px;color:#6b5636;margin-top:2px}
+.dc-cal-catdetail{font-size:13.5px;font-weight:700;color:#1e4a23;background:#eaf5ea;border:1px solid #9fc7a3;border-radius:10px;padding:8px 10px;margin-top:6px}
+.dc-cal-catdetail:empty{display:none}.dc-cal-prednote{font-size:14px;font-weight:800;color:#5c3d00;background:#fff3d6;border:1px solid #c9a227;border-radius:10px;padding:9px 11px;margin:10px 0}.dc-cal-prednote:empty{display:none}
 
 .dc-litter{border-top:2px dashed #e5d5a0;margin-top:14px;padding-top:10px}.dc-kit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.dc-kit{border:1px solid #e5d5a0;border-radius:14px;padding:12px;background:#fffdf7}.dc-kit label{display:block;font-weight:700;font-size:13px;margin:7px 0}.dc-kit input,.dc-kit select,.dc-litter input{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;margin-top:3px;font:inherit}.dc-weight-row{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}.dc-mini{font-size:13px;color:#5a3822}.dc-mile label{display:flex;gap:8px;align-items:center;font-weight:600}.dc-mile input[type=checkbox]{width:auto}.dc-mile input[type=date]{width:auto;flex:1}.dc-report{max-width:820px;margin:0 auto;background:#fff;border:3px solid #c9a227;border-radius:18px;padding:26px}.dc-report h2{color:#3b2f12;text-align:center}.dc-report table{width:100%;border-collapse:collapse}.dc-report th,.dc-report td{border:1px solid #e5d5a0;padding:7px;text-align:left}.dc-brand{text-align:center;letter-spacing:.14em;text-transform:uppercase;color:#8a6d1f;font-weight:800}
 @media print{body.dc-printing>*{display:none!important}body.dc-printing>#dc-cal-page{display:block!important;position:static!important;overflow:visible!important;padding:0!important}body.dc-printing .dc-cal-inner>*{display:none!important}body.dc-printing .dc-cal-inner>#dc-print-report{display:block!important}.dc-no-print{display:none!important}}
@@ -5299,6 +5346,17 @@ function previewBanner(){return '<div class="dc-preview-banner" role="status">�
 function lockedHtml(t){return '<div class="dc-cal-card"><p>'+t+'</p><button type="button" class="dc-cal-btn" id="dc-cal-unlock">Unlock Pro</button></div>'}
 function bindBack(){var b=document.getElementById('dc-cal-back');if(b)b.onclick=closePage}
 function bindUnlock(){var b=document.getElementById('dc-cal-unlock');if(b)b.onclick=function(){closePage();var t=document.getElementById('dc-pro-unlock-toggle');if(t){t.scrollIntoView();if(t.getAttribute('aria-expanded')!=='true')t.click();}}}
+
+function presetList(side){try{return window.dcCalendarPresetApi?window.dcCalendarPresetApi.list(side):[]}catch(e){return[]}}
+function presetDetail(c){if(!c)return '';var par=[c.parentSireName,c.parentDamName].filter(Boolean).join(' × ');
+ return '✓ '+c.name+' — '+(c.colorName||'')+(c.ems?' ('+c.ems+')':'')+(par?' · Parents: '+par:'')+' · '+(c.source==='owner'?'DesertCrown preset':'My saved preset');}
+function catPickHtml(side,label,value,placeholder){
+ return '<label>'+label+'<span class="dc-cal-catpick"><input id="dc-cal-'+side+'" value="'+esc(value||'')+'" placeholder="'+placeholder+'" autocomplete="off" autocapitalize="words" role="combobox" aria-expanded="false" aria-controls="dc-cal-'+side+'-list">'
+ +'<button type="button" id="dc-cal-'+side+'-toggle" aria-label="Show preset '+(side==='sire'?'sires':'dams')+'">▼</button>'
+ +'<span class="dc-cal-catlist" id="dc-cal-'+side+'-list" role="listbox" hidden></span></span>'
+ +'<span class="dc-mini">Start typing or tap ▼ to choose a preset cat — or type a new cat’s name.</span>'
+ +'<span class="dc-cal-catdetail" id="dc-cal-'+side+'-detail"></span></label>';
+}
 function renderCalendar(prefill,notice){
  var pairs=load(), inner=document.getElementById('dc-cal-inner');
  if(!viewMonth){var n=new Date();viewMonth=new Date(n.getFullYear(),n.getMonth(),1)}
@@ -5314,11 +5372,11 @@ function renderCalendar(prefill,notice){
  +'<button type="button" role="radio" id="dc-cal-mode-born" aria-checked="'+(f.birth?'true':'false')+'">🐱 Already born<small>Kitten milestones from birth date — mating date void</small></button></div>'
  +(f.fromPairing&&!editing?'<p><b>One more tap:</b> planning from mating is set to today — change it if they mated on a different day, or tap <b>Already born</b> and enter the birth date instead. Then tap <b>Save pairing to calendar</b> below.</p>':'')
  +'<div id="dc-cal-msg" aria-live="polite"></div><div class="dc-cal-form">'
- +'<label>Sire name<input id="dc-cal-sire" value="'+esc(f.sire||'')+'" placeholder="Magic"></label>'
- +'<label>Dam name<input id="dc-cal-dam" value="'+esc(f.dam||'')+'" placeholder="Bubbles"></label>'
+ +catPickHtml('sire','Sire name',f.sire||'','Magic')
+ +catPickHtml('dam','Dam name',f.dam||'','Bubbles')
  +'<label id="dc-cal-mating-wrap"'+(f.birth?' hidden':'')+'>Mating date<input id="dc-cal-mating" type="date" value="'+esc(f.birth?'':(f.mating||''))+'"'+(f.birth?' disabled':'')+'></label>'
  +'<label id="dc-cal-birth-wrap"'+(f.birth?'':' hidden')+'>Birth date<input id="dc-cal-birth" type="date" value="'+esc(f.birth||'')+'"'+(f.birth?'':' disabled')+'></label>'
-  +'</div><p class="dc-cal-date-note" id="dc-cal-date-note" aria-live="polite">'+(f.birth?'Already born mode — mating date is void / not needed. Kitten milestones count from the birth date.':'Planning from mating — week-by-week pregnant-cat milestones, countdown and due window from the mating date.')+'</p><button type="button" class="dc-cal-btn" id="dc-cal-add">'+(editing?'Save changes':(f.fromPairing?'📅 Save pairing to calendar':'Add to master calendar'))+'</button>'
+  +'</div><div class="dc-cal-prednote" id="dc-cal-prednote" aria-live="polite"></div><p class="dc-cal-date-note" id="dc-cal-date-note" aria-live="polite">'+(f.birth?'Already born mode — mating date is void / not needed. Kitten milestones count from the birth date.':'Planning from mating — week-by-week pregnant-cat milestones, countdown and due window from the mating date.')+'</p><button type="button" class="dc-cal-btn" id="dc-cal-add">'+(editing?'Save changes':(f.fromPairing?'📅 Save pairing to calendar':'Add to master calendar'))+'</button>'
  +(editing?'<button type="button" class="dc-cal-btn2" id="dc-cal-cancel-edit">Cancel edit</button>':'')
  +'</div>'
  +'<div class="dc-cal-card"><h3>'+viewMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</h3>'
@@ -5341,6 +5399,73 @@ function renderCalendar(prefill,notice){
    if(dateNote)dateNote.textContent=born?'Already born mode — mating date is void / not needed. Kitten milestones count from the birth date.':'Planning from mating — week-by-week pregnant-cat milestones, countdown and due window from the mating date.';}
  modePlanning.onclick=function(){syncMode('planning')};modeBorn.onclick=function(){syncMode('born');birthInput.focus()};
  syncMode(calMode);
+
+ /* Preset autocomplete: type or tap ▼; manual new names still allowed. */
+ var selectedCats={sire:null,dam:null};
+ var formPred=(f.predictedColors&&f.predictedColors.length)?{colors:f.predictedColors,sireColor:f.sireColor||'',damColor:f.damColor||'',sireName:f.sire||'',damName:f.dam||''}:null;
+ function initialCat(side){
+   var stored=side==='sire'?f.sirePreset:f.damPreset, name=side==='sire'?f.sire:f.dam, list=presetList(side);
+   if(stored){var hit=list.filter(function(c){return c.source===stored.source&&c.id===stored.id})[0]; if(hit)return hit; if(stored.name===name)return stored;}
+   var exact=list.filter(function(c){return c.name.toLowerCase()===String(name||'').trim().toLowerCase()});
+   return exact.length===1?exact[0]:null;
+ }
+ function predNote(){
+   var el=document.getElementById('dc-cal-prednote'); if(!el)return;
+   if(formPred&&formPred.colors.length)el.textContent='🧬 '+formPred.colors.length+' predicted kitten colors attached from '+formPred.sireName+' × '+formPred.damName+' — each kitten’s color choices will come from these.';
+   else if(selectedCats.sire&&selectedCats.dam)el.textContent='🧬 Both preset cats selected — predicted kitten colors will attach when you save.';
+   else if(selectedCats.sire||selectedCats.dam)el.textContent='Preset cat data pulled in. Pick the other parent from presets too and predicted kitten colors attach automatically.';
+   else el.textContent='';
+ }
+ function capturePrediction(){
+   if(!selectedCats.sire||!selectedCats.dam||!window.dcCalendarPresetApi)return false;
+   window.dcCalendarPresetApi.apply('sire',selectedCats.sire);
+   window.dcCalendarPresetApi.apply('dam',selectedCats.dam);
+   var p=window.dcLastPrediction;
+   if(p&&p.colors&&p.colors.length&&p.sireName.toLowerCase()===selectedCats.sire.name.toLowerCase()&&p.damName.toLowerCase()===selectedCats.dam.name.toLowerCase()){
+     formPred={colors:p.colors,sireColor:p.sireColor||'',damColor:p.damColor||'',sireName:selectedCats.sire.name,damName:selectedCats.dam.name};return true;}
+   return false;
+ }
+ ['sire','dam'].forEach(function(side){
+   var input=document.getElementById('dc-cal-'+side),listEl=document.getElementById('dc-cal-'+side+'-list'),
+       toggle=document.getElementById('dc-cal-'+side+'-toggle'),detail=document.getElementById('dc-cal-'+side+'-detail');
+   selectedCats[side]=initialCat(side);
+   if(selectedCats[side])detail.textContent=presetDetail(selectedCats[side]);
+   function hide(){listEl.hidden=true;input.setAttribute('aria-expanded','false')}
+   function show(all){
+     var q=all?'':input.value.trim().toLowerCase();
+     var cats=presetList(side).filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0||(c.colorName||'').toLowerCase().indexOf(q)>=0||(c.ems||'').toLowerCase().indexOf(q)>=0});
+     listEl.innerHTML=cats.length?cats.map(function(c,i){var par=[c.parentSireName,c.parentDamName].filter(Boolean).join(' × ');
+       return '<button type="button" role="option" data-cat-idx="'+i+'"><b>'+esc(c.name)+'</b><span>'+esc(c.colorName||'')+(c.ems?' · '+esc(c.ems):'')+(par?' · Parents: '+esc(par):'')+' · '+(c.source==='owner'?'DesertCrown preset':'My saved preset')+'</span></button>'}).join('')
+       :'<button type="button" disabled><b>No preset matches</b><span>Keep typing a new cat’s name — manual entry is fine.</span></button>';
+     listEl.hidden=false;input.setAttribute('aria-expanded','true');
+     listEl.querySelectorAll('[data-cat-idx]').forEach(function(btn){
+       btn.addEventListener('mousedown',function(e){e.preventDefault();choose(cats[+btn.dataset.catIdx])});
+       btn.addEventListener('click',function(e){e.preventDefault();choose(cats[+btn.dataset.catIdx])});
+     });
+   }
+   function choose(cat){
+     if(!cat)return; selectedCats[side]=cat; input.value=cat.name; detail.textContent=presetDetail(cat); hide();
+     if(window.dcCalendarPresetApi)window.dcCalendarPresetApi.apply(side,cat);
+     if(selectedCats.sire&&selectedCats.dam)capturePrediction(); else formPred=null;
+     predNote();
+   }
+   input.addEventListener('focus',function(){show(false)});
+   input.addEventListener('click',function(){show(false)});
+   input.addEventListener('input',function(){
+     var v=input.value.trim();
+     if(selectedCats[side]&&v.toLowerCase()!==selectedCats[side].name.toLowerCase()){selectedCats[side]=null;detail.textContent='';formPred=null;predNote()}
+     var exact=presetList(side).filter(function(c){return c.name.toLowerCase()===v.toLowerCase()});
+     if(exact.length===1&&(!selectedCats[side]||selectedCats[side].id!==exact[0].id)){choose(exact[0]);return}
+     show(false);
+   });
+   input.addEventListener('keydown',function(e){
+     if(e.key==='Escape')hide();
+     if(e.key==='Enter'&&!listEl.hidden){var first=listEl.querySelector('[data-cat-idx]');if(first){e.preventDefault();first.dispatchEvent(new Event('click'))}}
+   });
+   input.addEventListener('blur',function(){setTimeout(hide,180)});
+   toggle.addEventListener('click',function(){if(listEl.hidden){show(true);input.focus()}else hide()});
+ });
+ predNote();
  document.getElementById('dc-cal-add').onclick=function(){
    var sire=document.getElementById('dc-cal-sire').value.trim(),dam=document.getElementById('dc-cal-dam').value.trim(),
        mating=document.getElementById('dc-cal-mating').value,birth=document.getElementById('dc-cal-birth').value;
@@ -5350,15 +5475,20 @@ function renderCalendar(prefill,notice){
    if(!sire||!dam||(!mating&&!birth)){var missing=!sire?'dc-cal-sire':(!dam?'dc-cal-dam':(calMode==='born'?'dc-cal-birth':'dc-cal-mating'));
      var field=document.getElementById(missing);field.classList.add('dc-field-error');
      msg.innerHTML='<div class="dc-upgrade">Almost there — add the '+(missing==='dc-cal-sire'?'sire name':missing==='dc-cal-dam'?'dam name':missing==='dc-cal-birth'?'birth date':'mating date')+' (highlighted), then tap Save again. Nothing was added yet.</div>';msg.scrollIntoView({block:'center'});field.focus();return}
+   if(selectedCats.sire&&selectedCats.dam)capturePrediction();
+   var predData=(formPred&&formPred.colors&&formPred.colors.length&&formPred.sireName.toLowerCase()===sire.toLowerCase()&&formPred.damName.toLowerCase()===dam.toLowerCase())?formPred
+     :((window.dcLastPrediction&&window.dcLastPrediction.sireName.toLowerCase()===sire.toLowerCase()&&window.dcLastPrediction.damName.toLowerCase()===dam.toLowerCase())?{colors:window.dcLastPrediction.colors,sireColor:window.dcLastPrediction.sireColor,damColor:window.dcLastPrediction.damColor}:null);
+   var sireColor=selectedCats.sire?((selectedCats.sire.colorName||'')+(selectedCats.sire.ems?' ('+selectedCats.sire.ems+')':'')):(predData?predData.sireColor||'':'');
+   var damColor=selectedCats.dam?((selectedCats.dam.colorName||'')+(selectedCats.dam.ems?' ('+selectedCats.dam.ems+')':'')):(predData?predData.damColor||'':'');
    var list=load();
    var dup=list.filter(function(p){return p.id!==editingId&&p.sire.toLowerCase()===sire.toLowerCase()&&p.dam.toLowerCase()===dam.toLowerCase()&&(birth?p.birth===birth:(!p.birth&&p.mating===mating))})[0];
-   if(dup&&!editingId){if(f.predictedColors&&f.predictedColors.length){list=list.map(function(p){return p.id===dup.id?Object.assign({},p,{predictedColors:f.predictedColors,sireColor:f.sireColor||p.sireColor||'',damColor:f.damColor||p.damColor||''}):p});save(list)}var d0=dparse(birth||mating);if(d0)viewMonth=new Date(d0.getFullYear(),d0.getMonth(),1);renderCalendar(null,'✓ '+sire+' × '+dam+' is already on your master calendar for '+dfmt(d0)+'.');return}
+   if(dup&&!editingId){list=list.map(function(p){return p.id===dup.id?Object.assign({},p,{sirePreset:selectedCats.sire||p.sirePreset||null,damPreset:selectedCats.dam||p.damPreset||null,predictedColors:predData?predData.colors:(p.predictedColors||[]),sireColor:sireColor||p.sireColor||'',damColor:damColor||p.damColor||''}):p});save(list);var d0=dparse(birth||mating);if(d0)viewMonth=new Date(d0.getFullYear(),d0.getMonth(),1);renderCalendar(null,'✓ '+sire+' × '+dam+' is already on your master calendar for '+dfmt(d0)+'.');return}
    var wasEditing=!!editingId;
-   if(editingId){list=list.map(function(p){return p.id===editingId?Object.assign({},p,{sire:sire,dam:dam,mating:mating,birth:birth},(f.predictedColors&&f.predictedColors.length?{predictedColors:f.predictedColors,sireColor:f.sireColor||p.sireColor||'',damColor:f.damColor||p.damColor||''}:{})):p});editingId=null;}
+   if(editingId){list=list.map(function(p){if(p.id!==editingId)return p;var sameNames=p.sire.toLowerCase()===sire.toLowerCase()&&p.dam.toLowerCase()===dam.toLowerCase();return Object.assign({},p,{sire:sire,dam:dam,mating:mating,birth:birth,sirePreset:selectedCats.sire,damPreset:selectedCats.dam,predictedColors:predData?predData.colors:(sameNames?(p.predictedColors||[]):[]),sireColor:sireColor||(sameNames?p.sireColor||'':''),damColor:damColor||(sameNames?p.damColor||'':'')})});editingId=null;}
    else{
      if(list.length>=LIMIT){msg.innerHTML='<div class="dc-upgrade">You are tracking 10 pairs — that is the Pro limit included. Tracking more than 10 pairs will cost extra to upgrade. Delete a finished pair, or upgrade when DesertCrown opens the larger calendar.</div>';msg.scrollIntoView({block:'center'});return}
      var used=list.map(function(p){return p.color});var color=PALETTE.filter(function(c){return used.indexOf(c)<0})[0]||PALETTE[list.length%10];
-     var pred2=(f.predictedColors&&f.predictedColors.length)?f:((window.dcLastPrediction&&window.dcLastPrediction.sireName.toLowerCase()===sire.toLowerCase()&&window.dcLastPrediction.damName.toLowerCase()===dam.toLowerCase())?{predictedColors:window.dcLastPrediction.colors,sireColor:window.dcLastPrediction.sireColor,damColor:window.dcLastPrediction.damColor}:{});list.push({id:'pair-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),sire:sire,dam:dam,mating:mating,birth:birth,color:color,predictedColors:pred2.predictedColors||[],sireColor:pred2.sireColor||'',damColor:pred2.damColor||'',kittens:[]});
+     list.push({id:'pair-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),sire:sire,dam:dam,mating:mating,birth:birth,color:color,sirePreset:selectedCats.sire,damPreset:selectedCats.dam,predictedColors:predData?predData.colors:[],sireColor:sireColor,damColor:damColor,kittens:[]});
    }
    if(!save(list)){msg.innerHTML='<div class="dc-upgrade">This browser could not save. Check private browsing/storage.</div>';msg.scrollIntoView({block:'center'});return}
    var anchor=dparse(birth||mating);if(anchor)viewMonth=new Date(anchor.getFullYear(),anchor.getMonth(),1);
@@ -5454,6 +5584,7 @@ function pairHtml(p){
  var gest=m?Math.round((today-m)/86400000):null;
  var status=b?('Born '+dfmt(b)+(age>=0?' · kittens '+age+' day'+(age===1?'':'s')+' old':' · birth date is in the future')):(m?((gest>=0&&left>0?'Pregnant — week '+(Math.floor(gest/7)+1)+' (day '+gest+') · ':'')+(left>0?left+' days to due date (window '+dfmt(dadd(m,63))+' – '+dfmt(dadd(m,67))+')':left===0?'Due today (window '+dfmt(dadd(m,63))+' – '+dfmt(dadd(m,67))+')':'Due window was '+dfmt(dadd(m,63))+' – '+dfmt(dadd(m,67)))):'Add a mating or birth date');
  return '<div class="dc-cal-card" data-pair="'+p.id+'" style="border-left:8px solid '+p.color+'"><h3><span class="dc-dot" style="background:'+p.color+'"></span>'+esc(p.sire)+' × '+esc(p.dam)+'</h3>'
+ +((p.sireColor||p.damColor)?'<p class="dc-mini">'+esc(p.sire)+(p.sireColor?' — '+esc(p.sireColor):'')+'<br>'+esc(p.dam)+(p.damColor?' — '+esc(p.damColor):'')+'</p>':'')
  +'<p>'+(b?'':'Mated '+dfmt(m)+' · ')+'<b>'+esc(status)+'</b></p>'
  +'<ul class="dc-timeline">'+eventsFor(p).map(function(ev){return '<li><b>'+dfmt(ev[0])+'</b> — '+esc(ev[1])+'</li>'}).join('')+'</ul>'
   +litterHtml(p)+'<button type="button" class="dc-cal-btn2" data-edit="'+p.id+'">Edit pair</button><button type="button" class="dc-cal-btn2" data-del="'+p.id+'">Delete pair</button></div>';
@@ -5461,6 +5592,88 @@ function pairHtml(p){
 window.dcOpenKittenCalendar=function(prefill){openTab('calendar',prefill)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureUI);else ensureUI();
 setInterval(refreshTab,1500);
+})();
+</script>
+
+<style id="dc-help-style">
+#dc-help-wrap{margin:12px 0;text-align:center}
+#dc-help-btn{font-family:inherit;font-size:16px;font-weight:bold;cursor:pointer;border-radius:999px;padding:12px 22px;border:2px solid #5a3822;background:linear-gradient(135deg,#d9a441,#b8862b);color:#fffaf0;min-height:48px;box-shadow:0 4px 14px rgba(61,36,23,.25)}
+#dc-help-float{position:fixed;right:16px;bottom:16px;z-index:9998;font-family:inherit;font-size:15px;font-weight:bold;cursor:pointer;border-radius:999px;padding:12px 18px;border:2px solid #5a3822;background:#2e1a0e;color:#fff6e3;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#dc-help-panel{display:none;text-align:left;background:#fffdf7;border:2px solid #b8862b;border-radius:18px;padding:16px;margin:12px auto;max-width:760px;box-shadow:0 6px 20px rgba(61,36,23,.18)}
+#dc-help-panel.open{display:block}
+#dc-help-panel h2{margin:0 0 6px;color:#3d2417;font-size:21px}
+#dc-help-panel p{margin:6px 0;line-height:1.45}
+.dc-help-topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin:12px 0}
+.dc-help-topic{font-family:inherit;text-align:left;cursor:pointer;background:#fdf3df;border:1.5px solid #e5cf9f;border-radius:13px;padding:12px;font-size:15px;color:#2b1a10;min-height:52px}
+.dc-help-topic:hover{background:#f3e3c3}
+.dc-help-topic b{display:block;color:#5a3822}
+.dc-help-topic span{font-size:13px;color:#7a5c44}
+#dc-help-steps ol{margin:8px 0 8px 22px;padding:0;line-height:1.55}
+#dc-help-steps li{margin:5px 0}
+.dc-help-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.dc-help-act{font-family:inherit;font-weight:bold;cursor:pointer;border-radius:999px;padding:10px 18px;border:2px solid #b8862b;background:#fdf3df;color:#3d2417;min-height:44px}
+.dc-help-act.primary{background:linear-gradient(135deg,#d9a441,#b8862b);color:#fffaf0;border-color:#5a3822}
+.dc-help-pro{background:#fff3d6;border:1px solid #d9a441;border-radius:10px;padding:9px 12px}
+.dc-help-highlight{outline:4px solid #d9a441!important;outline-offset:4px;box-shadow:0 0 0 7px rgba(217,164,65,.35)!important;transition:outline .2s}
+@media print{#dc-help-wrap,#dc-help-float{display:none!important}}
+@media(max-width:560px){#dc-help-float{right:10px;bottom:10px;padding:10px 14px}}
+</style>
+<script id="dc-help-bot">
+(function(){
+var TOPICS={
+ color:{icon:'🎨',title:'Pick a color',sub:'Type to filter, no scrolling hunt',target:'#dc-sire-panel',steps:['Go to Step 1 — Sire or Step 2 — Dam. Both stay open.','Click inside the “Pick a color name…” box.','Start typing, like <b>chocolate</b> — every chocolate variant shows and the others disappear.','Keep typing to narrow it, like <b>black golden shaded</b>.','Tap the exact color you want. Sire list has no tortie/calico — those are girls only.']},
+ preset:{icon:'🐾',title:'Save a preset cat',sub:'Pro: save your own cats',pro:true,target:'#dc-sire-panel',steps:['Pick or build the cat’s color first.','Open “Build this cat” under Sire or Dam.','Type the cat’s name where it says save as preset.','Tap Save. Next time, load that cat as Sire or Dam in one tap.','You can edit or delete saved cats anytime. They stay on your device.']},
+ parents:{icon:'🌳',title:'Parents & relatedness / COI',sub:'Pro: family tree from presets',pro:true,target:'#dc-sire-panel',steps:['Save the grandparents first as preset cats.','When saving mom or dad, choose their Sire (father) and Dam (mother) from your saved cats.','Load two saved cats as Sire and Dam.','The calculator reads the family tree and shows how they are related, shared ancestors, and a COI estimate in plain words.']},
+ unlock:{icon:'🔑',title:'Unlock Pro',sub:'Email + key, once per device',target:'#dc-pro-banner',steps:['Tap “Already Pro? Unlock” in the gold Pro banner at the top.','Enter your email and your Pro key.','Tap Unlock. This device remembers Pro — no account or password.','Pro adds saved preset cats, parents/COI, and the Kitten Calendar.']},
+ calendar:{icon:'📅',title:'Kitten Calendar & litter',sub:'Pro: due dates, weights, reports',pro:true,target:'#dc-calendar-module',action:'calendar',steps:['Unlock Pro, then tap Kitten Calendar at the top — or “Save this pairing to Kitten Calendar” under your results.','Choose Planning from mating, or Already born. Only that one date is needed.','Start typing the sire/dam name or tap ▼ to pick a preset cat — its color and parents pull in, and picking both presets attaches predicted kitten colors. Typing a brand-new name still works.','When kittens arrive, enter how many were born.','For each kitten: name, sex, and pick the color from the predicted colors for those parents.','Log weights in grams and tick milestones like eyes open, first food, vet visit, weaned.','Open a kitten’s report and Print / Save PDF to show new owners.']},
+ reverse:{icon:'🧬',title:'Reverse Genetics',sub:'Coming to Pro',pro:true,target:'#dc-calendar-module',action:'reverse',steps:['Reverse Genetics is coming to DesertCrown Pro.','You will enter the kitten colors a pair actually produced.','It works backwards to what mom and dad must carry — proven, likely, or ruled out.','Tap the Reverse Genetics tab at the top to see the preview.']}
+};
+function isPro(){try{return localStorage.getItem('dcProUnlocked')==='1'||localStorage.getItem('dcOwnerUnlocked')==='1'}catch(e){return false}}
+function el(id){return document.getElementById(id)}
+function highlight(sel){
+ var t=document.querySelector(sel);if(!t)return;
+ document.querySelectorAll('.dc-help-highlight').forEach(function(x){x.classList.remove('dc-help-highlight')});
+ t.classList.add('dc-help-highlight');
+ try{t.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){t.scrollIntoView()}
+ setTimeout(function(){t.classList.remove('dc-help-highlight')},4500);
+}
+function showTopics(){
+ el('dc-help-body').innerHTML='<p>Hi! I’m your DesertCrown helper cat. Pick what you want to do and I’ll walk you through it, step by step.</p><div class="dc-help-topics">'
+ +Object.keys(TOPICS).map(function(k){var t=TOPICS[k];return '<button type="button" class="dc-help-topic" data-help-topic="'+k+'"><b>'+t.icon+' '+t.title+'</b><span>'+t.sub+'</span></button>'}).join('')+'</div>';
+ el('dc-help-body').querySelectorAll('[data-help-topic]').forEach(function(b){b.onclick=function(){showTopic(b.getAttribute('data-help-topic'))}});
+}
+function showTopic(k){
+ var t=TOPICS[k];if(!t)return;
+ var proNote=t.pro?(isPro()?'<p class="dc-help-pro">✅ Pro is unlocked on this device — you can use this now.</p>':'<p class="dc-help-pro">🔒 This is a Pro feature. You can read the steps now; unlock Pro with your email + key to use it.</p>'):'';
+ el('dc-help-body').innerHTML='<h3 style="margin:4px 0;color:#5a3822">'+t.icon+' '+t.title+'</h3>'+proNote+'<div id="dc-help-steps"><ol>'
+ +t.steps.map(function(s){return '<li>'+s+'</li>'}).join('')+'</ol></div>'
+ +'<div class="dc-help-actions"><button type="button" class="dc-help-act primary" id="dc-help-showme">Show me where 👉</button><button type="button" class="dc-help-act" id="dc-help-back">← All help topics</button></div>';
+ el('dc-help-back').onclick=showTopics;
+ el('dc-help-showme').onclick=function(){
+   if(t.action==='calendar'&&window.dcOpenKittenCalendar){window.dcOpenKittenCalendar()}
+   if(t.action==='reverse'){var b=document.querySelector('button[data-tab="reverse"]');if(b)b.click()}
+   if(k==='unlock'){var u=el('dc-pro-unlock-toggle');if(u)u.click()}
+   setTimeout(function(){highlight(t.target)},350);
+ };
+}
+function openHelp(){
+ var p=el('dc-help-panel');p.classList.add('open');showTopics();
+ try{el('dc-help-wrap').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}
+}
+function init(){
+ if(el('dc-help-wrap'))return;
+ var wrap=document.createElement('div');wrap.id='dc-help-wrap';
+ wrap.innerHTML='<button type="button" id="dc-help-btn" aria-expanded="false">🐱 Help Me — tap for guided steps</button>'
+ +'<div id="dc-help-panel" role="region" aria-label="Help Me guided steps"><h2>🐱 Help Me</h2><div id="dc-help-body"></div>'
+ +'<div class="dc-help-actions"><button type="button" class="dc-help-act" id="dc-help-close">Close help</button></div></div>';
+ var anchor=el('dc-pro-banner')||el('dc-app');
+ if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(wrap,anchor.nextSibling);else document.body.insertBefore(wrap,document.body.firstChild);
+ var fl=document.createElement('button');fl.type='button';fl.id='dc-help-float';fl.textContent='🐱 Help Me';document.body.appendChild(fl);
+ el('dc-help-btn').onclick=function(){var p=el('dc-help-panel');if(p.classList.contains('open')){p.classList.remove('open');this.setAttribute('aria-expanded','false')}else{this.setAttribute('aria-expanded','true');openHelp()}};
+ fl.onclick=openHelp;
+ el('dc-help-close').onclick=function(){el('dc-help-panel').classList.remove('open');el('dc-help-btn').setAttribute('aria-expanded','false')};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body></html>
