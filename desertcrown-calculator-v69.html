@@ -3768,6 +3768,7 @@ function dcPresetThumbHtml(cat,cls){
   return '<span class="dc-preset-thumb dc-preset-thumb-fallback '+(cls||'')+'" aria-hidden="true">🐱</span>';
 }
 function dcResizePresetPhotoFile(file,cb){
+  if(!dcProUnlocked()){cb(null,'Actual cat photos are a Pro feature. Unlock Pro to add your cat\u2019s photo.');return;}
   if(!file||!/^image\//.test(file.type||'')){cb(null,'Choose an image file for the cat photo.');return;}
   if(file.size>20*1024*1024){cb(null,'That photo is over 20 MB. Choose a smaller photo.');return;}
   var url=null;
@@ -3795,6 +3796,7 @@ function dcResizePresetPhotoFile(file,cb){
   }
 }
 function dcUpdatePresetCatFields(id,fields){
+  if(fields&&Object.prototype.hasOwnProperty.call(fields,'photoDataUrl')&&!dcProUnlocked())return false;
   var list=dcPresetCatsLoad(),found=null;
   list=list.map(function(c){if(c.id===id){found=Object.assign({},c,fields,{updatedAt:new Date().toISOString()});return found;}return c;});
   if(!found) return null;
@@ -4043,21 +4045,23 @@ function dcCustomSaveHtml(side){
   var photo=state.customPhoto[side]!==undefined?state.customPhoto[side]:(saved?(saved.photoDataUrl||''):'');
   var list=dcPresetCatsLoad(),activeCount=dcActivePresetCount(list,saved?saved.id:null);
   var limitMsg=state.presetLimitMsg&&state.presetLimitMsg[side];
-  var thumb=dcValidPhotoDataUrl(photo)
+  var proPhoto=dcProUnlocked();
+  var thumb=(proPhoto&&dcValidPhotoDataUrl(photo))
     ? '<img class="dc-preset-thumb" src="'+photo+'" alt="Actual cat photo thumbnail">'
     : '<span class="dc-preset-thumb dc-preset-thumb-fallback" aria-hidden="true">🐱</span>';
+  var photoHtml=proPhoto
+    ? '<label class="dc-photo-label" for="dc-'+side+'-photo-input">'+(photo?'Replace actual cat photo':'📷 Add actual cat photo (optional)')+'</label>'
+      + '<input class="dc-photo-input" id="dc-'+side+'-photo-input" data-custom-photo-input data-side="'+side+'" type="file" accept="image/*">'
+      + (photo?' <button type="button" class="dc-saved-btn" data-custom-photo-remove data-side="'+side+'">Remove photo</button>':'')
+      + '<p class="dc-note">No photo? The DesertCrown watercolor cat stays. A photo is shrunk to a tiny thumbnail and saved <b>only on this device/browser</b> — clearing browser data can remove it.</p>'
+    : '<p class="dc-note" style="margin:0"><b>🔒 Actual cat photo — Pro only.</b> Unlock Pro to add a thumbnail photo of your real cat. Free users keep the DesertCrown watercolor cat.</p>';
   return '<div class="dc-custom-save">'
     + '<label for="dc-' + side + '-custom-name">Cat name \u2014 type to rename</label>'
     + '<input class="dc-custom-name-input" id="dc-' + side + '-custom-name" data-custom-name-input data-side="' + side + '" type="text" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="' + escapeHtml(dcCustomCatName(side)) + '" aria-label="' + (side === 'sire' ? 'Sire' : 'Dam') + ' cat name">'
     + '<div class="dc-status-toggle" role="group" aria-label="Preset cat status">'
     + '<button type="button" data-custom-status="active" data-side="'+side+'" aria-pressed="'+(status==='active')+'">Active breeding cat<small>'+(dcOwnerUnlocked()?'Owner page — no cap':'10 included with Pro · '+activeCount+'/10 used')+'</small></button>'
     + '<button type="button" data-custom-status="reference" data-side="'+side+'" aria-pressed="'+(status==='reference')+'">Family-tree / reference cat<small>Unlimited — retired, pet, ancestor, old male</small></button></div>'
-    + '<div class="dc-photo-row">'+thumb+'<div class="dc-photo-actions">'
-    + '<label class="dc-photo-label" for="dc-'+side+'-photo-input">'+(photo?'Replace actual cat photo':'📷 Add actual cat photo (optional)')+'</label>'
-    + '<input class="dc-photo-input" id="dc-'+side+'-photo-input" data-custom-photo-input data-side="'+side+'" type="file" accept="image/*">'
-    + (photo?' <button type="button" class="dc-saved-btn" data-custom-photo-remove data-side="'+side+'">Remove photo</button>':'')
-    + '<p class="dc-note">No photo? The DesertCrown watercolor cat stays. A photo is shrunk to a tiny thumbnail and saved <b>only on this device/browser</b> — clearing browser data can remove it.</p>'
-    + '</div></div>'
+    + '<div class="dc-photo-row">'+thumb+'<div class="dc-photo-actions">'+photoHtml+'</div></div>'
     + '<button type="button" class="dc-custom-save-btn" data-custom-save data-side="' + side + '">Save this custom cat \u2014 ' + sex + '</button>'
     + (limitMsg?'<div class="dc-limit-msg" role="alert">'+escapeHtml(limitMsg)+'</div>':'')
     + (replace
@@ -4143,6 +4147,7 @@ function dcWireCustomSave(el, side){
   }
   var photoInput=box.querySelector('[data-custom-photo-input]');
   if(photoInput)photoInput.addEventListener('change',function(){
+    if(!dcProUnlocked()){photoInput.value='';toast('Actual cat photos are a Pro feature. Unlock Pro to add your cat\u2019s photo.');renderAll();return;}
     var file=photoInput.files&&photoInput.files[0];if(!file)return;
     dcResizePresetPhotoFile(file,function(dataUrl,err){
       if(err){toast(err);return;}
@@ -4159,6 +4164,7 @@ function dcWireCustomSave(el, side){
       if(state.presetLimitMsg)state.presetLimitMsg[side]='';renderAll();return;
     }
     if(ev.target.closest&&ev.target.closest('[data-custom-photo-remove]')){
+      if(!dcProUnlocked()){toast('Actual cat photos are a Pro feature.');renderAll();return;}
       if(!state.customPhoto)state.customPhoto={sire:undefined,dam:undefined};
       state.customPhoto[side]='';renderAll();toast('Photo removed — the DesertCrown watercolor will show after you save.');return;
     }
@@ -4376,6 +4382,7 @@ function dcWireSavedPresets(el, side){
   box.addEventListener('change', function(ev){
     var photoInput=ev.target.closest?ev.target.closest('[data-saved-photo-input]'):null;
     if(photoInput){
+      if(!dcProUnlocked()){photoInput.value='';toast('Actual cat photos are a Pro feature. Unlock Pro to add your cat\u2019s photo.');renderAll();return;}
       var pid=photoInput.getAttribute('data-id'),file=photoInput.files&&photoInput.files[0];if(!file)return;
       dcResizePresetPhotoFile(file,function(dataUrl,err){
         if(err){toast(err);return;}
@@ -5431,6 +5438,7 @@ function dcFamilyRelationship(sireNode,damNode){
 }
 function dcFamilyUpdateCat(nodeId,fields){
   if(!nodeId)return false;
+  if(fields&&Object.prototype.hasOwnProperty.call(fields,'photoDataUrl')&&!dcProUnlocked())return false;
   if(String(nodeId).indexOf('owner:')===0){
     if(!dcOwnerUnlocked())return false;
     var id=String(nodeId).slice(6),all=dcOwnerPresetOverrides();
@@ -5797,10 +5805,12 @@ function bindCatCardActions(root,rerender){
    else rerender('This browser could not update that cat. Check storage settings.');
  }});
  root.querySelectorAll('[data-saved-remove-photo]').forEach(function(b){b.onclick=function(){
+   if(!unlocked()){rerender('Actual cat photos are a Pro feature. Unlock Pro to add or change your cat’s photo.');return;}
    var c=catByNode(b.dataset.savedRemovePhoto),a=familyApi();if(!c||!a)return;
    if(a.updateCat(nodeKey(c),{photoDataUrl:''}))rerender('Photo removed from '+c.name+' — the DesertCrown watercolor will show.');
  }});
  root.querySelectorAll('[data-saved-photo]').forEach(function(input){input.addEventListener('change',function(){
+   if(!unlocked()){input.value='';rerender('Actual cat photos are a Pro feature. Unlock Pro to add your cat’s photo.');return;}
    var c=catByNode(input.dataset.savedPhoto),a=familyApi(),file=input.files&&input.files[0];
    if(!c||!a||!file)return;
    a.resizePhoto(file,function(dataUrl,err){
@@ -6235,7 +6245,7 @@ setInterval(refreshTab,1500);
 (function(){
 var TOPICS={
  color:{icon:'🎨',title:'Pick a color',sub:'Type to filter, no scrolling hunt',target:'#dc-sire-panel',steps:['Go to Step 1 — Sire or Step 2 — Dam. Both stay open.','Click inside the “Pick a color name…” box.','Start typing, like <b>chocolate</b> — every chocolate variant shows and the others disappear.','Keep typing to narrow it, like <b>black golden shaded</b>.','Tap the exact color you want. Sire list has no tortie/calico — those are girls only.']},
- preset:{icon:'🐾',title:'Save a preset cat',sub:'Pro: 10 active + unlimited reference',pro:true,target:'#dc-sire-panel',steps:['Pick or build the cat’s color first.','At the top of the Sire or Dam panel, type the cat’s name where it says Custom Sire or Custom Dam.','Choose <b>Active breeding cat</b> (10 included with Pro) or <b>Family-tree / reference cat</b> (unlimited — retired, pet, ancestor, or an old male still alive).','Optional: add an actual cat photo. It is shrunk to a tiny thumbnail on this device only; no photo means the DesertCrown watercolor stays.','Tap the big “Save this custom cat” button. Parents are optional and can be added later in the Family Tree.']},
+ preset:{icon:'🐾',title:'Save a preset cat',sub:'Pro: 10 active + unlimited reference',pro:true,target:'#dc-sire-panel',steps:['Pick or build the cat’s color first.','At the top of the Sire or Dam panel, type the cat’s name where it says Custom Sire or Custom Dam.','Choose <b>Active breeding cat</b> (10 included with Pro) or <b>Family-tree / reference cat</b> (unlimited — retired, pet, ancestor, or an old male still alive).','Pro only: optionally add an actual cat photo. It is shrunk to a tiny thumbnail on this device only; no photo means the DesertCrown watercolor stays.','Tap the big “Save this custom cat” button. Parents are optional and can be added later in the Family Tree.']},
  parents:{icon:'🌳',title:'Family Tree & COI',sub:'Pro: parents, grandparents, photos',pro:true,target:'#dc-calendar-module',action:'tree',steps:['Tap <b>Family Tree</b> at the top and choose a cat.','See the cat, parents, grandparents and great-grandparents in one visual tree. Tap any cat to center the tree on them.','Add or edit parents from your preset cats, or type a new ancestor name — ancestors save as unlimited family-tree / reference cats.','Add an optional actual-cat photo thumbnail, or keep the DesertCrown watercolor.','Use Relationship / COI check for any sire and dam, then Print / Save PDF or share the tree summary.']},
  unlock:{icon:'🔑',title:'Unlock Pro',sub:'Email + key, once per device',target:'#dc-pro-banner',steps:['Tap “Already Pro? Unlock” in the gold Pro banner at the top.','Enter your email and your Pro key.','Tap Unlock. This device remembers Pro — no account or password.','Pro adds saved preset cats, parents/COI, and the Kitten Calendar.']},
  calendar:{icon:'📅',title:'Kitten Calendar & litter',sub:'Pro: due dates, weights, reports',pro:true,target:'#dc-calendar-module',action:'calendar',steps:['Unlock Pro, then tap Kitten Calendar at the top — or “Save this pairing to Kitten Calendar” under your results.','Choose Planning from mating, or Already born. Only that one date is needed.','Start typing the sire/dam name or tap ▼ to pick a preset cat — its color and parents pull in, and picking both presets attaches predicted kitten colors. Typing a brand-new name still works.','When kittens arrive, enter how many were born.','For each kitten: name, sex, and pick the color from the predicted colors for those parents.','Log weights in grams and tick milestones like eyes open, first food, vet visit, weaned.','Open a kitten’s report and Print / Save PDF to show new owners.']},
