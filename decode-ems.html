@@ -21,13 +21,15 @@ select.right{border-color:#2e7d32;background:#eaf7ea}select.wrong{border-color:#
 #msg{min-height:28px;font-size:19px;font-weight:bold}.score{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;font-weight:bold}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.choices button{border-radius:16px;padding:14px}
 @media(max-width:560px){.choices{grid-template-columns:1fr}main{padding:10px}.card{padding:12px}}
-footer{text-align:center;padding:24px}
+footer{text-align:center;padding:24px}.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:end;margin:0 0 12px}.controls label{font-size:14px}.controls select{width:auto;margin-top:4px;padding:9px}.badge{display:inline-block;background:#14264c;color:#f2d67c;border-radius:999px;padding:5px 12px;font-weight:bold;margin:4px}.board{max-width:640px;margin:16px auto;text-align:left}.board ol{margin:8px 0;padding-left:28px}.board li{padding:5px 0;border-bottom:1px solid #e3cf96}#timer{font-variant-numeric:tabular-nums}.urgent{color:#b3261e}
 </style></head><body>
 <header><div>👑 DesertCrown Cattery</div><h1>Decode the <em>EMS</em></h1><p class="sub">One cat. Every code. Get them all right to unlock the next cat.</p></header>
 <nav><a href="https://www.desertcrowncattery.com/">Home</a><a href="https://www.desertcrowncattery.com/home/kitten-calculator">Kitten Calculator</a><a href="https://www.desertcrowncattery.com/home/genetics-series">Genetics Series</a><a href="https://www.desertcrowncattery.com/home/find-the-cat">Find the Cat</a><a href="https://www.desertcrowncattery.com/home/decode-ems">Decode EMS</a></nav>
 <main>
 <div class="modes"><button id="modeEms" class="active">🔤 Decode EMS</button><button id="modeColor">🎨 Select the Color</button><button id="soundToggle" type="button" aria-pressed="false" title="Turn the correct-answer chime on or off">🔊 Sound on</button></div>
-<div class="score"><span>Score: <b id="score">0</b></span><span>Streak: <b id="streak">0</b></span><span>Cat: <b id="round">1</b></span></div>
+<div class="controls"><label>Level<select id="level"><option value="beginner">🌱 Beginner</option><option value="intermediate" selected>⭐ Intermediate</option><option value="expert">👑 Expert</option></select></label><label>Timer<select id="timerSel"><option value="0">Off</option><option value="60">60 seconds</option><option value="30">30 seconds</option><option value="15">15 seconds</option></select></label><button id="dailyBtn" type="button">📅 Daily Cat</button><button id="shareBtn" type="button">📣 Share my best streak</button></div>
+<div class="score"><span>Score: <b id="score">0</b></span><span>Streak: <b id="streak">0</b></span><span>Best streak: <b id="bestStreak">0</b></span><span>Cat: <b id="round">1</b></span><span id="timerWrap" hidden>Time: <b id="timer">--</b></span></div>
+<div id="dailyBadge"></div>
 <section class="card">
 <img id="catImg" alt="DesertCrown watercolor British cat">
 <div id="emsBox" class="ems"></div>
@@ -37,6 +39,7 @@ footer{text-align:center;padding:24px}
 <button id="check" class="primary">Check my answers</button>
 <button id="next" disabled>Next cat →</button>
 </section>
+<section class="card board"><h2>🏆 My local leaderboard</h2><p>Best scores saved on this device only.</p><div id="boardList"></div><p><button id="saveRun" type="button">Save this run</button> <button id="clearBoard" type="button">Clear leaderboard</button></p></section>
 <p style="text-align:center">AI-generated watercolor cat images from the DesertCrown Kitten Color Calculator catalog.</p>
 </main><footer>DesertCrown Cattery · Phoenix, Arizona</footer>
 <script>
@@ -45,7 +48,9 @@ const BREED={BRI:"British Shorthair",BLH:"British Longhair"};
 const BASE={n:"Black",a:"Blue",b:"Chocolate",c:"Lilac",d:"Red",e:"Cream",f:"Black tortie",g:"Blue-cream tortie",h:"Chocolate tortie",j:"Lilac tortie",o:"Cinnamon",p:"Fawn",q:"Cinnamon tortie",r:"Fawn tortie",w:"White"};
 const MOD={s:"Silver",y:"Golden"};
 const CODE={"01":"Van / high white","03":"Bicolor white","09":"Low white","11":"Shaded","12":"Shell / chinchilla","21":"Tabby (unspecified)","22":"Classic tabby","23":"Mackerel tabby","24":"Spotted tabby","25":"Ticked tabby","31":"Sepia","32":"Mink","33":"Colorpoint","61":"Blue eyes (DBE)","62":"Orange / copper eyes","63":"Odd eyes","64":"Green eyes","65":"Golden / yellow eyes","66":"Aquamarine eyes","67":"Deep blue eyes"};
-let mode="ems",cat=null,score=0,streak=0,round=0,used=[],locked=false;
+let mode="ems",cat=null,score=0,streak=0,round=0,used=[],locked=false,level="intermediate",isDaily=false,timerSecs=0,timeLeft=0,timerId=null,correctCount=0;
+const store={get(k,d){try{let v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let bestStreak=store.get("dcDecodeBestStreak",0),bestScore=store.get("dcDecodeBestScore",0);
 const $=id=>document.getElementById(id);
 let muted=false;try{muted=localStorage.getItem("dcDecodeEmsMuted")==="1"}catch(e){}
 let audioCtx=null,audioUnlocked=false;
@@ -55,13 +60,22 @@ function unlockAudio(){const ctx=ensureAudio();if(!ctx||audioUnlocked)return;try
 ["pointerdown","touchend","click","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 async function playChime(){if(muted)return;const ctx=ensureAudio();if(!ctx)return;try{if(ctx.state!=="running")await ctx.resume()}catch(e){}unlockAudio();try{const master=ctx.createGain();master.gain.value=0.9;const comp=ctx.createDynamicsCompressor();master.connect(comp).connect(ctx.destination);const t=ctx.currentTime+0.03;[659.25,987.77,1318.51,1567.98].forEach((freq,i)=>{const start=t+i*0.13;[["triangle",0.55],["sine",0.35]].forEach(([type,vol])=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(vol,start+0.02);gain.gain.exponentialRampToValueAtTime(0.0001,start+0.7);osc.connect(gain).connect(master);osc.start(start);osc.stop(start+0.75)})})}catch(e){}}
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-function pickCat(){let pool=CATS.filter(c=>!used.includes(c.key));if(!pool.length){used=[];pool=CATS}cat=pool[Math.floor(Math.random()*pool.length)];used.push(cat.key);round++}
+function catLevel(c){let t=c.ems.split(/\s+/);if(/(09 11|03 11|21 33|\b32\b|\b31\b|\b12\b)/.test(c.ems))return"expert";if(t.length>2||/[sy]$/.test(t[1])||"fghjqr".includes(t[1][0]))return"intermediate";return"beginner"}
+function levelPool(){let pool=CATS.filter(c=>catLevel(c)===level);return pool.length?pool:CATS}
+function pickCat(){isDaily=false;let all=levelPool(),pool=all.filter(c=>!used.includes(c.key));if(!pool.length){used=[];pool=all}cat=pool[Math.floor(Math.random()*pool.length)];used.push(cat.key);round++}
+function dailyCat(){let d=new Date(),key=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(),h=0;for(let ch of key)h=(h*31+ch.charCodeAt(0))>>>0;cat=CATS[h%CATS.length];isDaily=true;round++;let done=store.get("dcDecodeDailyDone","")===key;$("dailyBadge").innerHTML='<span class="badge">📅 Daily Cat · '+key+(done?" · completed ✓":"")+'</span>';render()}
+function stopTimer(){if(timerId)clearInterval(timerId);timerId=null}
+function startTimer(){stopTimer();timerSecs=+$("timerSel").value;$("timerWrap").hidden=!timerSecs;if(!timerSecs)return;timeLeft=timerSecs;showTimer();timerId=setInterval(()=>{if(locked){stopTimer();return}timeLeft--;showTimer();if(timeLeft<=0){stopTimer();streak=0;$("streak").textContent=0;$("msg").textContent="⏰ Time's up! Streak reset — keep trying this cat, or tap Next after you get it right.";startTimer()}},1000)}
+function showTimer(){$("timer").textContent=timeLeft+"s";$("timer").className=timeLeft<=5?"urgent":""}
+function saveBests(){if(streak>bestStreak){bestStreak=streak;store.set("dcDecodeBestStreak",bestStreak)}if(score>bestScore){bestScore=score;store.set("dcDecodeBestScore",bestScore)}$("bestStreak").textContent=bestStreak}
+function renderBoard(){let rows=store.get("dcDecodeLeaderboard",[]);$("boardList").innerHTML=rows.length?"<ol>"+rows.map(r=>"<li><b>"+r.name+"</b> — "+r.score+" pts · streak "+r.streak+" · "+r.level+" · "+r.date+"</li>").join("")+"</ol>":"<p>No saved runs yet. Get a streak going, then save your run!</p>"}
+async function shareStreak(){saveBests();let text="🐱 I got a best streak of "+bestStreak+" on DesertCrown's Decode the EMS genetics game! Can you beat it? Play here: https://www.desertcrowncattery.com/home/decode-ems";try{if(navigator.share){await navigator.share({title:"Decode the EMS",text,url:"https://www.desertcrowncattery.com/home/decode-ems"})}else{await navigator.clipboard.writeText(text);$("msg").textContent="📋 Best-streak message copied — paste it anywhere to challenge a friend!"}}catch(e){if(e&&e.name!=="AbortError")$("msg").textContent=text}}
 function parts(ems){let t=ems.split(/\s+/);let out=[{code:t[0],label:"Breed — "+t[0],answer:BREED[t[0]],pool:Object.values(BREED)}];
  let col=t[1];let base=col.replace(/[sy]$/,"");let mod=/[sy]$/.test(col)&&col.length>1?col.slice(-1):"";
  out.push({code:col,label:"Color — "+col,answer:BASE[base]+(mod?" "+MOD[mod]:""),pool:Object.values(BASE).flatMap(b=>[b,b+" Silver",b+" Golden"])});
  t.slice(2).forEach(c=>out.push({code:c,label:"Code — "+c,answer:CODE[c]||c,pool:Object.values(CODE)}));return out}
 function options(answer,pool){let wrong=shuffle([...new Set(pool)].filter(x=>x!==answer)).slice(0,2);return shuffle([answer,...wrong])}
-function render(){locked=false;$("next").disabled=true;$("check").disabled=false;$("msg").textContent="";$("score").textContent=score;$("streak").textContent=streak;$("round").textContent=round;
+function render(){locked=false;$("next").disabled=true;$("check").disabled=false;$("msg").textContent="";$("score").textContent=score;$("streak").textContent=streak;$("round").textContent=round;$("bestStreak").textContent=bestStreak;if(!isDaily)$("dailyBadge").innerHTML="";
  $("catImg").src=cat.img;$("catImg").alt="Watercolor cat to identify";
  if(mode==="ems"){$("emsBox").textContent=cat.ems;$("prompt").textContent="Choose the right meaning for every part of this EMS code. All must be correct before the next cat appears.";
   $("game").innerHTML='<div class="grid">'+parts(cat.ems).map((p,i)=>'<div><label>'+p.label+'<select data-i="'+i+'" data-answer="'+p.answer.replace(/"/g,"&quot;")+'"><option value="">Choose one…</option>'+options(p.answer,p.pool).map(o=>'<option>'+o+'</option>').join("")+'</select></label></div>').join("")+'</div>';
@@ -69,19 +83,26 @@ function render(){locked=false;$("next").disabled=true;$("check").disabled=false
   let opts=options(cat.name,CATS.map(c=>c.name)); // 3 options, shuffled
   $("game").innerHTML='<div class="choices">'+opts.map(o=>'<button type="button" class="choice" data-v="'+o.replace(/"/g,"&quot;")+'">'+o+'</button>').join("")+'</div>';
   document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{document.querySelectorAll(".choice").forEach(x=>x.classList.remove("active"));b.classList.add("active");b.dataset.sel=1;document.querySelectorAll(".choice").forEach(x=>{if(x!==b)delete x.dataset.sel})});
- }}
+ }startTimer()}
 function check(){if(locked)return;
  if(mode==="ems"){let sels=[...document.querySelectorAll("select")];if(sels.some(s=>!s.value)){$("msg").textContent="Choose an answer for every code first.";return}
   let all=true;sels.forEach(s=>{let ok=s.value===s.dataset.answer;s.className=ok?"right":"wrong";if(!ok)all=false});
-  if(all){win("🎉 All codes correct! This is "+cat.name+" ("+cat.ems+").")}else{streak=0;$("streak").textContent=0;$("msg").textContent="Not yet — the red ones need another try. The next cat stays locked until every code is right."}
+  if(all){win("🎉 All codes correct! This is "+cat.name+" ("+cat.ems+").")}else{saveBests();streak=0;$("streak").textContent=0;$("msg").textContent="Not yet — the red ones need another try. The next cat stays locked until every code is right."}
  }else{let sel=document.querySelector('.choice[data-sel="1"]');if(!sel){$("msg").textContent="Select a color first.";return}
-  if(sel.dataset.v===cat.name){sel.classList.add("active");win("🎉 Correct! This is "+cat.name+" ("+cat.ems+").")}else{streak=0;$("streak").textContent=0;$("msg").textContent="Not that one — look again at the coat, pattern, white and eyes."}
+  if(sel.dataset.v===cat.name){sel.classList.add("active");win("🎉 Correct! This is "+cat.name+" ("+cat.ems+").")}else{saveBests();streak=0;$("streak").textContent=0;$("msg").textContent="Not that one — look again at the coat, pattern, white and eyes."}
  }}
-function win(text){playChime();locked=true;score+=10;streak++;$("score").textContent=score;$("streak").textContent=streak;$("msg").textContent=text;$("emsBox").textContent=cat.ems;$("next").disabled=false;$("check").disabled=true}
+function win(text){playChime();stopTimer();locked=true;let pts=level==="expert"?30:level==="intermediate"?20:10;if(timerSecs&&timeLeft>0)pts+=Math.ceil(timeLeft/5);if(isDaily){let d=new Date(),key=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();if(store.get("dcDecodeDailyDone","")!==key){pts+=25;store.set("dcDecodeDailyDone",key);text+=" 📅 Daily Cat complete (+25 bonus)!"}else text+=" 📅 Daily Cat complete!"}score+=pts;streak++;correctCount++;saveBests();text+=" +"+pts+" points.";$("score").textContent=score;$("streak").textContent=streak;$("msg").textContent=text;$("emsBox").textContent=cat.ems;$("next").disabled=false;$("check").disabled=true}
 $("check").onclick=check;$("next").onclick=()=>{pickCat();render()};
 $("modeEms").onclick=()=>{mode="ems";$("modeEms").classList.add("active");$("modeColor").classList.remove("active");render()};
 $("modeColor").onclick=()=>{mode="color";$("modeColor").classList.add("active");$("modeEms").classList.remove("active");render()};
 let lastSoundTap=0;$("soundToggle").onclick=()=>{unlockAudio();const now=Date.now();if(muted){muted=false;try{localStorage.setItem("dcDecodeEmsMuted","0")}catch(e){}updateSoundToggle();playChime();lastSoundTap=now;return}if(now-lastSoundTap<3000){muted=true;try{localStorage.setItem("dcDecodeEmsMuted","1")}catch(e){}updateSoundToggle();lastSoundTap=0;return}lastSoundTap=now;playChime();if(!$("msg").textContent)$("msg").textContent="🔊 Sound test — tap Sound again within 3 seconds to mute."};
+$("level").onchange=e=>{level=e.target.value;used=[];pickCat();render();$("msg").textContent="Level: "+level+" — "+levelPool().length+" cats in this level."};
+$("timerSel").onchange=()=>startTimer();
+$("dailyBtn").onclick=dailyCat;
+$("shareBtn").onclick=shareStreak;
+$("saveRun").onclick=()=>{let name=(prompt("Name for the leaderboard:","You")||"You").slice(0,24).replace(/[<>&"]/g,"");let rows=store.get("dcDecodeLeaderboard",[]);rows.push({name,score,streak:Math.max(streak,bestStreak),level,date:new Date().toLocaleDateString()});rows.sort((a,b)=>b.score-a.score||b.streak-a.streak);store.set("dcDecodeLeaderboard",rows.slice(0,10));renderBoard();$("msg").textContent="🏆 Run saved to your local leaderboard!"};
+$("clearBoard").onclick=()=>{if(confirm("Clear your local leaderboard?")){store.set("dcDecodeLeaderboard",[]);renderBoard()}};
+renderBoard();
 updateSoundToggle();
 pickCat();render();
 </script></body></html>
