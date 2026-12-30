@@ -4513,6 +4513,7 @@ rows.push('<li><b>DBE note:</b> DBE involves dominant PAX3 variants; risk and ex
 document.getElementById('dc-breeder-body').innerHTML = '<ul>'+rows.join('')+'</ul>';
 renderGeneticist(cards, shown, dbeBoth, dbeOne, coiInfo);
 updateHash();
+window.dcLastPrediction={sireName:sireName,damName:damName,sireColor:(document.querySelector('#dc-sire-panel .dc-cat-name')||{}).textContent||'',damColor:(document.querySelector('#dc-dam-panel .dc-cat-name')||{}).textContent||'',colors:cards.map(function(c,i){return{name:c.ph.name,ems:c.ph.ems,pct:Math.round(shown[i]*10)/10,sex:sexSplitText(c)}})};
 return {cards:cards, shown:shown, summaryText:summary.replace(/<[^>]+>/g,''),
 dbeBoth:dbeBoth, coi:coi, rel:rel};
 }
@@ -5207,6 +5208,9 @@ pickRandomColorPairing:pickRandomColorPairing, surpriseMe:surpriseMe,
 .dc-cal-mode button[aria-checked="true"]{background:#c9a227;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .dc-cal-mode small{display:block;font-weight:600;font-size:12.5px;margin-top:3px}
 .dc-timeline{margin:8px 0 0 18px;padding:0}.dc-timeline li{margin:5px 0}
+
+.dc-litter{border-top:2px dashed #e5d5a0;margin-top:14px;padding-top:10px}.dc-kit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.dc-kit{border:1px solid #e5d5a0;border-radius:14px;padding:12px;background:#fffdf7}.dc-kit label{display:block;font-weight:700;font-size:13px;margin:7px 0}.dc-kit input,.dc-kit select,.dc-litter input{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;margin-top:3px;font:inherit}.dc-weight-row{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}.dc-mini{font-size:13px;color:#5a3822}.dc-mile label{display:flex;gap:8px;align-items:center;font-weight:600}.dc-mile input[type=checkbox]{width:auto}.dc-mile input[type=date]{width:auto;flex:1}.dc-report{max-width:820px;margin:0 auto;background:#fff;border:3px solid #c9a227;border-radius:18px;padding:26px}.dc-report h2{color:#3b2f12;text-align:center}.dc-report table{width:100%;border-collapse:collapse}.dc-report th,.dc-report td{border:1px solid #e5d5a0;padding:7px;text-align:left}.dc-brand{text-align:center;letter-spacing:.14em;text-transform:uppercase;color:#8a6d1f;font-weight:800}
+@media print{body.dc-printing>*{display:none!important}body.dc-printing>#dc-cal-page{display:block!important;position:static!important;overflow:visible!important;padding:0!important}body.dc-printing .dc-cal-inner>*{display:none!important}body.dc-printing .dc-cal-inner>#dc-print-report{display:block!important}.dc-no-print{display:none!important}}
 #dc-save-pairing-cal{display:block;margin:14px auto;background:#c9a227;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800;cursor:pointer;font-size:15px}
 </style>
 <script id="dc-calendar-module">
@@ -5267,7 +5271,7 @@ function ensureUI(){
    btn.addEventListener('click',function(){
      var sire=(document.querySelector('#dc-sire-panel .dc-parent-head .dc-note b')||{}).textContent||'Sire';
      var dam=(document.querySelector('#dc-dam-panel .dc-parent-head .dc-note b')||{}).textContent||'Dam';
-     openTab('calendar',{sire:sire.trim(),dam:dam.trim(),mating:diso(new Date()),fromPairing:true});
+     var pred=window.dcLastPrediction||null;openTab('calendar',{sire:sire.trim(),dam:dam.trim(),mating:diso(new Date()),fromPairing:true,predictedColors:pred?pred.colors:[],sireColor:pred?pred.sireColor:'',damColor:pred?pred.damColor:''});
    });
    links.parentNode.insertBefore(btn,links);
  }
@@ -5348,13 +5352,13 @@ function renderCalendar(prefill,notice){
      msg.innerHTML='<div class="dc-upgrade">Almost there — add the '+(missing==='dc-cal-sire'?'sire name':missing==='dc-cal-dam'?'dam name':missing==='dc-cal-birth'?'birth date':'mating date')+' (highlighted), then tap Save again. Nothing was added yet.</div>';msg.scrollIntoView({block:'center'});field.focus();return}
    var list=load();
    var dup=list.filter(function(p){return p.id!==editingId&&p.sire.toLowerCase()===sire.toLowerCase()&&p.dam.toLowerCase()===dam.toLowerCase()&&(birth?p.birth===birth:(!p.birth&&p.mating===mating))})[0];
-   if(dup&&!editingId){var d0=dparse(birth||mating);if(d0)viewMonth=new Date(d0.getFullYear(),d0.getMonth(),1);renderCalendar(null,'✓ '+sire+' × '+dam+' is already on your master calendar for '+dfmt(d0)+'.');return}
+   if(dup&&!editingId){if(f.predictedColors&&f.predictedColors.length){list=list.map(function(p){return p.id===dup.id?Object.assign({},p,{predictedColors:f.predictedColors,sireColor:f.sireColor||p.sireColor||'',damColor:f.damColor||p.damColor||''}):p});save(list)}var d0=dparse(birth||mating);if(d0)viewMonth=new Date(d0.getFullYear(),d0.getMonth(),1);renderCalendar(null,'✓ '+sire+' × '+dam+' is already on your master calendar for '+dfmt(d0)+'.');return}
    var wasEditing=!!editingId;
-   if(editingId){list=list.map(function(p){return p.id===editingId?Object.assign({},p,{sire:sire,dam:dam,mating:mating,birth:birth}):p});editingId=null;}
+   if(editingId){list=list.map(function(p){return p.id===editingId?Object.assign({},p,{sire:sire,dam:dam,mating:mating,birth:birth},(f.predictedColors&&f.predictedColors.length?{predictedColors:f.predictedColors,sireColor:f.sireColor||p.sireColor||'',damColor:f.damColor||p.damColor||''}:{})):p});editingId=null;}
    else{
      if(list.length>=LIMIT){msg.innerHTML='<div class="dc-upgrade">You are tracking 10 pairs — that is the Pro limit included. Tracking more than 10 pairs will cost extra to upgrade. Delete a finished pair, or upgrade when DesertCrown opens the larger calendar.</div>';msg.scrollIntoView({block:'center'});return}
      var used=list.map(function(p){return p.color});var color=PALETTE.filter(function(c){return used.indexOf(c)<0})[0]||PALETTE[list.length%10];
-     list.push({id:'pair-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),sire:sire,dam:dam,mating:mating,birth:birth,color:color});
+     var pred2=(f.predictedColors&&f.predictedColors.length)?f:((window.dcLastPrediction&&window.dcLastPrediction.sireName.toLowerCase()===sire.toLowerCase()&&window.dcLastPrediction.damName.toLowerCase()===dam.toLowerCase())?{predictedColors:window.dcLastPrediction.colors,sireColor:window.dcLastPrediction.sireColor,damColor:window.dcLastPrediction.damColor}:{});list.push({id:'pair-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),sire:sire,dam:dam,mating:mating,birth:birth,color:color,predictedColors:pred2.predictedColors||[],sireColor:pred2.sireColor||'',damColor:pred2.damColor||'',kittens:[]});
    }
    if(!save(list)){msg.innerHTML='<div class="dc-upgrade">This browser could not save. Check private browsing/storage.</div>';msg.scrollIntoView({block:'center'});return}
    var anchor=dparse(birth||mating);if(anchor)viewMonth=new Date(anchor.getFullYear(),anchor.getMonth(),1);
@@ -5365,6 +5369,7 @@ function renderCalendar(prefill,notice){
    if(deleteArm!==b.dataset.del){deleteArm=b.dataset.del;b.textContent='Tap again to delete';return}
    save(load().filter(function(p){return p.id!==b.dataset.del}));deleteArm=null;renderCalendar();
  }});
+ bindLitter(inner);
  if(prefill&&prefill.fromPairing){var card=document.getElementById('dc-cal-add');if(card)card.scrollIntoView({block:'center'});}
  if(notice){var ok=document.getElementById('dc-cal-success');if(ok)ok.scrollIntoView({block:'center'});}
 }
@@ -5378,17 +5383,80 @@ function monthHtml(pairs){
    html+='<div><b>'+d+'</b><br>'+evs.map(function(e){return '<span class="dc-dot" title="'+esc(e.p.sire+' × '+e.p.dam+': '+e.label)+'" style="background:'+e.p.color+'"></span>'}).join('')+'</div>';}
  return html+'</div>';
 }
+
+var MILES=[['born','Born',0],['eyes','Eyes open',10],['gruel','First gruel / food',24],['litter','Using litter box',28],['vet','Vet visit — ask about deworming / vaccines',49],['weaned','Weaned',56],['gohome','Ready for new home (breeder’s call)',84]];
+function uid(p){return p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function updatePair(id,fn){var list=load();list=list.map(function(p){if(p.id===id){p=Object.assign({},p);fn(p)}return p});save(list);return list}
+function kittenHtml(p,k,idx){
+ var opts=(p.predictedColors||[]).map(function(c){var v=c.name+'|'+c.ems;return '<option value="'+esc(v)+'"'+(k.color===c.name?' selected':'')+((k.sex==='Male'&&/tortie|calico/i.test(c.name))?' disabled':'')+'>'+esc(c.name)+' ('+esc(c.ems)+') — '+c.pct+'% predicted'+(c.sex?' · '+esc(c.sex):'')+'</option>'}).join('');
+ var miles=MILES.map(function(m){var v=(k.milestones||{})[m[0]]||'';return '<label><input type="checkbox" data-mile="'+m[0]+'" '+(v?'checked':'')+'> '+esc(m[1])+' <input type="date" data-mile-date="'+m[0]+'" value="'+esc(v)+'"></label>'}).join('');
+ var weights=(k.weights||[]).slice().sort(function(a,b){return a.date<b.date?-1:1});
+ var gain=weights.length>1?' · gain '+(weights[weights.length-1].grams-weights[0].grams)+' g since first weigh-in':'';
+ return '<div class="dc-kit" data-kit="'+k.id+'"><h4>🐱 '+esc(k.name||('Kitten '+(idx+1)))+'</h4>'
+ +'<label>Name<input data-kname value="'+esc(k.name||'')+'" placeholder="Kitten '+(idx+1)+'"></label>'
+ +'<label>Sex<select data-ksex><option value="">Not sure yet</option><option value="Female"'+(k.sex==='Female'?' selected':'')+'>Female</option><option value="Male"'+(k.sex==='Male'?' selected':'')+'>Male</option></select></label>'
+ +'<label>Color — from predicted parent outcomes<select data-kcolor><option value="">Unknown yet</option>'+opts+'<option value="__other"'+(k.color==='Other / not predicted'?' selected':'')+'>Other / not predicted</option></select></label>'
+ +(k.color==='Other / not predicted'?'<label>Other color note<input data-kother value="'+esc(k.otherColor||'')+'" placeholder="Describe color"></label>':'')
+ +'<p class="dc-mini"><b>Weight log</b>'+gain+'</p>'+(weights.length?'<ul>'+weights.map(function(w){return '<li>'+esc(w.date)+' — <b>'+w.grams+' g</b> <button type="button" class="dc-cal-btn2" data-del-weight="'+w.id+'">Delete</button></li>'}).join('')+'</ul>':'<p class="dc-mini">No weights yet.</p>')
+ +'<div class="dc-weight-row"><label>Date<input type="date" data-wdate value="'+diso(new Date())+'"></label><label>Grams<input type="number" min="1" step="1" data-wgrams placeholder="110"></label><button type="button" class="dc-cal-btn" data-add-weight>Add</button></div>'
+ +'<div class="dc-mile"><p class="dc-mini"><b>Milestones</b></p>'+miles+'</div>'
+ +'<button type="button" class="dc-cal-btn" data-report="'+k.id+'">🖨 Printable kitten report</button><button type="button" class="dc-cal-btn2" data-del-kit>Delete kitten</button></div>';
+}
+function litterHtml(p){
+ var kits=p.kittens||[];
+ return '<div class="dc-litter"><h4>🐾 Litter kittens ('+kits.length+')</h4>'
+ +((p.predictedColors&&p.predictedColors.length)?'<p class="dc-mini">Color choices below are only the <b>'+p.predictedColors.length+' predicted outcomes from '+esc(p.sire)+' × '+esc(p.dam)+'</b>, plus Unknown / Other.</p>':'<p class="dc-mini">No predicted colors attached yet. Set these parents in the calculator, then tap below to attach their predicted kitten colors.</p><button type="button" class="dc-cal-btn2" data-attach-pred="'+p.id+'">Attach current calculator prediction</button>')
+ +'<label style="font-weight:700">How many kittens were born? <input type="number" min="0" max="20" data-born-count value="'+(kits.length||'')+'" placeholder="5" style="width:90px"></label> <label style="font-weight:700">Birth date <input type="date" data-born-date value="'+esc(p.birth||diso(new Date()))+'"></label> <button type="button" class="dc-cal-btn" data-add-kittens="'+p.id+'">Add kittens</button>'
+ +(kits.length?'<div class="dc-kit-grid">'+kits.map(function(k,i){return kittenHtml(p,k,i)}).join('')+'</div>':'<p class="dc-mini">Enter how many were born to start each kitten’s color, weight and milestone record.</p>')
+ +'</div>';
+}
+function reportHtml(p,k){
+ var weights=(k.weights||[]).slice().sort(function(a,b){return a.date<b.date?-1:1});
+ var chart='';
+ if(weights.length>1){var max=Math.max.apply(null,weights.map(function(w){return w.grams})),min=Math.min.apply(null,weights.map(function(w){return w.grams})),rg=Math.max(1,max-min);
+  var pts=weights.map(function(w,i){return (20+i*(560/Math.max(1,weights.length-1)))+','+(150-((w.grams-min)/rg)*120)}).join(' ');
+  chart='<svg viewBox="0 0 600 180" width="100%" role="img" aria-label="Weight chart"><polyline fill="none" stroke="#b8862b" stroke-width="4" points="'+pts+'"/>'+weights.map(function(w,i){var xy=pts.split(' ')[i].split(',');return '<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="6" fill="#3b2f12"/><text x="'+xy[0]+'" y="'+(+xy[1]-12)+'" text-anchor="middle" font-size="14">'+w.grams+'g</text>'}).join('')+'</svg>';}
+ var b=dparse(p.birth),age=b?Math.max(0,Math.round((new Date()-b)/86400000))+' days old':'';
+ return '<div class="dc-no-print"><button type="button" class="dc-cal-btn2" id="dc-report-back">← Back to calendar</button><button type="button" class="dc-cal-btn" id="dc-report-print">🖨 Print / Save PDF</button></div>'
+ +'<article class="dc-report" id="dc-print-report"><p class="dc-brand">👑 DesertCrown Cattery</p><h2>'+esc(k.name||'Kitten')+' — Kitten Report</h2>'
+ +'<p><b>Parents:</b> '+esc(p.sire)+(p.sireColor?' ('+esc(p.sireColor)+')':'')+' × '+esc(p.dam)+(p.damColor?' ('+esc(p.damColor)+')':'')+'<br><b>Born:</b> '+(b?dfmt(b):'Birth date not entered yet')+(age?' · '+age:'')+'<br><b>Sex:</b> '+esc(k.sex||'Not recorded')+'<br><b>Color:</b> '+esc(k.color==='Other / not predicted'?(k.otherColor||k.color):(k.color||'Unknown yet'))+(k.ems?' ('+esc(k.ems)+')':'')+'</p>'
+ +'<h3>Weight log</h3>'+chart+(weights.length?'<table><tr><th>Date</th><th>Weight</th></tr>'+weights.map(function(w){return '<tr><td>'+esc(w.date)+'</td><td>'+w.grams+' g</td></tr>'}).join('')+'</table>':'<p>No weights recorded yet.</p>')
+ +'<h3>Milestones</h3><table><tr><th>Milestone</th><th>Date</th></tr>'+MILES.map(function(m){var v=(k.milestones||{})[m[0]];return '<tr><td>'+(v?'✓ ':'○ ')+esc(m[1])+'</td><td>'+esc(v||'—')+'</td></tr>'}).join('')+'</table>'
+ +'<p class="dc-mini">General guide only — typical timing, every kitten differs. This report is a breeder record, not veterinary advice; follow your veterinarian for health, feeding, vaccines and go-home timing.</p><p class="dc-brand">DesertCrown Cattery · Phoenix, Arizona</p></article>';
+}
+function bindLitter(inner){
+ inner.querySelectorAll('[data-add-kittens]').forEach(function(btn){btn.onclick=function(){var card=btn.closest('.dc-cal-card'),n=parseInt(card.querySelector('[data-born-count]').value,10);if(!(n>=0)){alert('Enter how many kittens were born.');return}
+  var bd=card.querySelector('[data-born-date]').value;updatePair(btn.dataset.addKittens,function(p){if(bd){p.birth=bd;p.mating=''}p.kittens=p.kittens||[];while(p.kittens.length<n)p.kittens.push({id:uid('kit'),name:'Kitten '+(p.kittens.length+1),sex:'',color:'',ems:'',weights:[],milestones:p.birth?{born:p.birth}:{}})});renderCalendar(null,n+' kitten record'+(n===1?'':'s')+' ready — pick each color from the predicted outcomes.');}});
+ inner.querySelectorAll('[data-attach-pred]').forEach(function(btn){btn.onclick=function(){var pred=window.dcLastPrediction;if(!pred||!pred.colors.length){alert('Run the parents in the calculator first, then come back and attach the prediction.');return}
+  if(btn.dataset.arm!=='1'){btn.dataset.arm='1';btn.textContent='Tap again: attach '+pred.sireName+' × '+pred.damName+' prediction ('+pred.colors.length+' colors)';return}
+  updatePair(btn.dataset.attachPred,function(p){p.predictedColors=pred.colors;p.sireColor=pred.sireColor||p.sireColor||'';p.damColor=pred.damColor||p.damColor||''});renderCalendar(null,'✓ Predicted colors attached.');}});
+ inner.querySelectorAll('.dc-kit').forEach(function(el){
+  var card=el.closest('.dc-cal-card'),pid=card.dataset.pair,kid=el.dataset.kit;
+  function upd(fn){updatePair(pid,function(p){(p.kittens||[]).forEach(function(k){if(k.id===kid)fn(k)})})}
+  el.querySelector('[data-kname]').onchange=function(e){upd(function(k){k.name=e.target.value.trim()});renderCalendar()};
+  el.querySelector('[data-ksex]').onchange=function(e){upd(function(k){k.sex=e.target.value});renderCalendar()};
+  el.querySelector('[data-kcolor]').onchange=function(e){var v=e.target.value;upd(function(k){if(v==='__other'){k.color='Other / not predicted';k.ems=''}else if(!v){k.color='';k.ems=''}else{var a=v.split('|');k.color=a[0];k.ems=a[1]||''}});renderCalendar()};
+  var other=el.querySelector('[data-kother]');if(other)other.onchange=function(e){upd(function(k){k.otherColor=e.target.value.trim()})};
+  el.querySelector('[data-add-weight]').onclick=function(){var d=el.querySelector('[data-wdate]').value,g=parseFloat(el.querySelector('[data-wgrams]').value);if(!d||!(g>0)){alert('Add a date and weight in grams.');return}upd(function(k){k.weights=k.weights||[];k.weights.push({id:uid('w'),date:d,grams:Math.round(g)})});renderCalendar(null,'✓ Weight saved.')};
+  el.querySelectorAll('[data-del-weight]').forEach(function(b){b.onclick=function(){upd(function(k){k.weights=(k.weights||[]).filter(function(w){return w.id!==b.dataset.delWeight})});renderCalendar()}});
+  el.querySelectorAll('[data-mile]').forEach(function(cb){cb.onchange=function(){var dateEl=el.querySelector('[data-mile-date="'+cb.dataset.mile+'"]');upd(function(k){k.milestones=k.milestones||{};if(cb.checked){k.milestones[cb.dataset.mile]=dateEl.value||diso(new Date());dateEl.value=k.milestones[cb.dataset.mile]}else delete k.milestones[cb.dataset.mile]})}});
+  el.querySelectorAll('[data-mile-date]').forEach(function(inp){inp.onchange=function(){upd(function(k){k.milestones=k.milestones||{};if(inp.value)k.milestones[inp.dataset.mileDate]=inp.value;else delete k.milestones[inp.dataset.mileDate]});renderCalendar()}});
+  el.querySelector('[data-del-kit]').onclick=function(e){if(e.target.dataset.arm!=='1'){e.target.dataset.arm='1';e.target.textContent='Tap again to delete kitten';return}updatePair(pid,function(p){p.kittens=(p.kittens||[]).filter(function(k){return k.id!==kid})});renderCalendar()};
+  el.querySelector('[data-report]').onclick=function(){var pair=load().filter(function(p){return p.id===pid})[0],kit=(pair.kittens||[]).filter(function(k){return k.id===kid})[0];
+   inner.innerHTML=reportHtml(pair,kit);document.getElementById('dc-report-back').onclick=function(){renderCalendar()};
+   document.getElementById('dc-report-print').onclick=function(){document.body.classList.add('dc-printing');window.print();setTimeout(function(){document.body.classList.remove('dc-printing')},500)};};
+ });
+}
 function pairHtml(p){
  var b=dparse(p.birth),m=b?null:dparse(p.mating),today=new Date();today.setHours(0,0,0,0);
  var due=m?dadd(m,65):null,left=due?Math.round((due-today)/86400000):null;
  var age=b?Math.round((today-b)/86400000):null;
  var gest=m?Math.round((today-m)/86400000):null;
  var status=b?('Born '+dfmt(b)+(age>=0?' · kittens '+age+' day'+(age===1?'':'s')+' old':' · birth date is in the future')):(m?((gest>=0&&left>0?'Pregnant — week '+(Math.floor(gest/7)+1)+' (day '+gest+') · ':'')+(left>0?left+' days to due date (window '+dfmt(dadd(m,63))+' – '+dfmt(dadd(m,67))+')':left===0?'Due today (window '+dfmt(dadd(m,63))+' – '+dfmt(dadd(m,67))+')':'Due window was '+dfmt(dadd(m,63))+' – '+dfmt(dadd(m,67)))):'Add a mating or birth date');
- return '<div class="dc-cal-card" style="border-left:8px solid '+p.color+'"><h3><span class="dc-dot" style="background:'+p.color+'"></span>'+esc(p.sire)+' × '+esc(p.dam)+'</h3>'
+ return '<div class="dc-cal-card" data-pair="'+p.id+'" style="border-left:8px solid '+p.color+'"><h3><span class="dc-dot" style="background:'+p.color+'"></span>'+esc(p.sire)+' × '+esc(p.dam)+'</h3>'
  +'<p>'+(b?'':'Mated '+dfmt(m)+' · ')+'<b>'+esc(status)+'</b></p>'
  +'<ul class="dc-timeline">'+eventsFor(p).map(function(ev){return '<li><b>'+dfmt(ev[0])+'</b> — '+esc(ev[1])+'</li>'}).join('')+'</ul>'
- +'<button type="button" class="dc-cal-btn2" data-edit="'+p.id+'">Edit pair</button>'
- +'<button type="button" class="dc-cal-btn2" data-del="'+p.id+'">Delete pair</button></div>';
+  +litterHtml(p)+'<button type="button" class="dc-cal-btn2" data-edit="'+p.id+'">Edit pair</button><button type="button" class="dc-cal-btn2" data-del="'+p.id+'">Delete pair</button></div>';
 }
 window.dcOpenKittenCalendar=function(prefill){openTab('calendar',prefill)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureUI);else ensureUI();
