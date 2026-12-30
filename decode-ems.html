@@ -72,17 +72,36 @@ function showTimer(){$("timer").textContent=timeLeft+"s";$("timer").className=ti
 function saveBests(){if(streak>bestStreak){bestStreak=streak;store.set("dcDecodeBestStreak",bestStreak)}if(score>bestScore){bestScore=score;store.set("dcDecodeBestScore",bestScore)}$("bestStreak").textContent=bestStreak}
 function renderBoard(){let rows=store.get("dcDecodeLeaderboard",[]);$("boardList").innerHTML=rows.length?"<ol>"+rows.map(r=>"<li><b>"+r.name+"</b> — "+r.score+" pts · streak "+r.streak+" · "+r.level+" · "+r.date+"</li>").join("")+"</ol>":"<p>No saved runs yet. Get a streak going, then save your run!</p>"}
 async function shareStreak(){saveBests();let text="🐱 I got a best streak of "+bestStreak+" on DesertCrown's Decode the EMS genetics game! Can you beat it? Play here: https://www.desertcrowncattery.com/home/decode-ems";try{if(navigator.share){await navigator.share({title:"Decode the EMS",text,url:"https://www.desertcrowncattery.com/home/decode-ems"})}else{await navigator.clipboard.writeText(text);$("msg").textContent="📋 Best-streak message copied — paste it anywhere to challenge a friend!"}}catch(e){if(e&&e.name!=="AbortError")$("msg").textContent=text}}
-function parts(ems){let t=ems.split(/\s+/);let out=[{code:t[0],label:"Breed — "+t[0],answer:BREED[t[0]],pool:Object.values(BREED)}];
+const NEAR_CODE={"01":["03","09"],"03":["01","09"],"09":["01","03"],"11":["12","21"],"12":["11","21"],"21":["22","23"],"22":["23","24"],"23":["22","24"],"24":["22","23"],"25":["21","23"],"31":["32","33"],"32":["31","33"],"33":["31","32"],"61":["63","67"],"63":["61","64"],"64":["65","66"],"65":["64","62"],"62":["65","64"],"66":["64","67"],"67":["61","66"]};
+function parts(ems){let t=ems.split(/\s+/);let out=[{code:t[0],label:"Breed — "+t[0],answer:BREED[t[0]],pool:Object.values(BREED),near:Object.values(BREED)}];
  let col=t[1];let base=col.replace(/[sy]$/,"");let mod=/[sy]$/.test(col)&&col.length>1?col.slice(-1):"";
- out.push({code:col,label:"Color — "+col,answer:BASE[base]+(mod?" "+MOD[mod]:""),pool:Object.values(BASE).flatMap(b=>[b,b+" Silver",b+" Golden"])});
- t.slice(2).forEach(c=>out.push({code:c,label:"Code — "+c,answer:CODE[c]||c,pool:Object.values(CODE)}));return out}
-function options(answer,pool){let wrong=shuffle([...new Set(pool)].filter(x=>x!==answer)).slice(0,2);return shuffle([answer,...wrong])}
+ out.push({code:col,label:"Color — "+col,answer:BASE[base]+(mod?" "+MOD[mod]:""),pool:Object.values(BASE).flatMap(b=>[b,b+" Silver",b+" Golden"]),near:[BASE[base],BASE[base]+" Silver",BASE[base]+" Golden"]});
+ t.slice(2).forEach(c=>out.push({code:c,label:"Code — "+c,answer:CODE[c]||c,pool:Object.values(CODE),near:(NEAR_CODE[c]||[]).map(x=>CODE[x])}));return out}
+function options(answer,pool,near){let wrong=[];if(near&&near.length)wrong=shuffle([...new Set(near)].filter(x=>x&&x!==answer)).slice(0,2);if(wrong.length<2)wrong=wrong.concat(shuffle([...new Set(pool)].filter(x=>x!==answer&&!wrong.includes(x))).slice(0,2-wrong.length));return shuffle([answer,...wrong])}
+function nearMissNames(c){let n=c.name,out=[];const add=x=>{if(x&&x!==n&&!out.includes(x))out.push(x)};
+ // White amount: same base color, only the amount of white changes (bicolor / van / low white).
+ [[" bicolor"," van"],[" bicolor"," low white"],[" van"," bicolor"],[" van"," low white"],[" low white"," bicolor"],[" low white"," van"]].forEach(([a,b])=>{if(n.includes(a))add(n.replace(a,b))});
+ // Silver vs golden, shaded vs shell: same base, one tipping trait changes.
+ if(n.includes(" silver "))add(n.replace(" silver "," golden "));if(n.includes(" golden "))add(n.replace(" golden "," silver "));
+ if(n.includes(" shaded"))add(n.replace(" shaded"," shell"));if(n.includes(" shell"))add(n.replace(" shell"," shaded"));
+ // Point family: colorpoint / mink / sepia differ by one TYR trait.
+ if(n.includes(" lynx point")){add(n.replace(" lynx point"," point"));add(n.replace(" lynx point"," mink"))}
+ else if(n.endsWith(" point")){add(n.replace(/ point$/," mink"));add(n.replace(/ point$/," sepia"))}
+ if(n.endsWith(" mink")){add(n.replace(/ mink$/," point"));add(n.replace(/ mink$/," sepia"))}
+ if(n.endsWith(" sepia")){add(n.replace(/ sepia$/," mink"));add(n.replace(/ sepia$/," point"))}
+ // Tabby pattern swaps.
+ [[" mackerel tabby"," classic tabby"],[" mackerel tabby"," spotted tabby"],[" classic tabby"," mackerel tabby"],[" classic tabby"," spotted tabby"]].forEach(([a,b])=>{if(n.includes(a))add(n.replace(a,b))});
+ // No white yet: same base with white added is the near miss.
+ if(!/(bicolor| low white| van\b)/.test(n)){let stem=n.replace(" solid","");if(stem.endsWith(" longhair")){add(stem.replace(/ longhair$/," bicolor longhair"));add(stem.replace(/ longhair$/," low white longhair"))}else{add(stem+" bicolor");add(stem+" low white")}}
+ // Coat length as a final one-trait difference.
+ if(n.endsWith(" longhair"))add(n.replace(/ longhair$/,""));else if(out.length<2)add(n+" longhair");
+ return out}
 function render(){locked=false;$("next").disabled=true;$("check").disabled=false;$("msg").textContent="";$("score").textContent=score;$("streak").textContent=streak;$("round").textContent=round;$("bestStreak").textContent=bestStreak;if(!isDaily)$("dailyBadge").innerHTML="";
  $("catImg").src=cat.img;$("catImg").alt="Watercolor cat to identify";
  if(mode==="ems"){$("emsBox").textContent=cat.ems;$("prompt").textContent="Choose the right meaning for every part of this EMS code. All must be correct before the next cat appears.";
-  $("game").innerHTML='<div class="grid">'+parts(cat.ems).map((p,i)=>'<div><label>'+p.label+'<select data-i="'+i+'" data-answer="'+p.answer.replace(/"/g,"&quot;")+'"><option value="">Choose one…</option>'+options(p.answer,p.pool).map(o=>'<option>'+o+'</option>').join("")+'</select></label></div>').join("")+'</div>';
+  $("game").innerHTML='<div class="grid">'+parts(cat.ems).map((p,i)=>'<div><label>'+p.label+'<select data-i="'+i+'" data-answer="'+p.answer.replace(/"/g,"&quot;")+'"><option value="">Choose one…</option>'+options(p.answer,p.pool,level==="expert"?p.near:null).map(o=>'<option>'+o+'</option>').join("")+'</select></label></div>').join("")+'</div>';
  }else{$("emsBox").textContent="? ? ?";$("prompt").textContent="Look at the cat. Select the color it is.";
-  let opts=options(cat.name,CATS.map(c=>c.name)); // 3 options, shuffled
+  let opts=options(cat.name,CATS.map(c=>c.name),level==="expert"?nearMissNames(cat):null); // Expert: near-miss options, same base differing by one trait
   $("game").innerHTML='<div class="choices">'+opts.map(o=>'<button type="button" class="choice" data-v="'+o.replace(/"/g,"&quot;")+'">'+o+'</button>').join("")+'</div>';
   document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{document.querySelectorAll(".choice").forEach(x=>x.classList.remove("active"));b.classList.add("active");b.dataset.sel=1;document.querySelectorAll(".choice").forEach(x=>{if(x!==b)delete x.dataset.sel})});
  }startTimer()}
