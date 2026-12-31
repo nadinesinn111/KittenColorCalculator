@@ -4088,9 +4088,16 @@ function dcSubmitPresetName(side, confirmedReplace){
     if(!confirmedReplace || form.replaceId !== sameName.id){
       form.replaceId = sameName.id;
       form.replaceName = sameName.name;
+      toast('You already have a preset cat named ' + sameName.name + ' — tap "Replace existing" just below the Save button to update it, or rename this cat.');
       renderAll();
       var replaceBtn = document.querySelector('[data-saved-action="replace-name"][data-side="' + side + '"]');
-      if(replaceBtn) replaceBtn.focus();
+      if(replaceBtn){
+        var nameFormEl = replaceBtn.closest ? replaceBtn.closest('.dc-saved-name-form') : null;
+        var nameWarnEl = nameFormEl ? nameFormEl.querySelector('.dc-saved-replace-warning') : null;
+        if(nameWarnEl && nameWarnEl.scrollIntoView) nameWarnEl.scrollIntoView({block:'center'});
+        else if(replaceBtn.scrollIntoView) replaceBtn.scrollIntoView({block:'center'});
+        replaceBtn.focus();
+      }
       return false;
     }
     replaceId = sameName.id;
@@ -4196,9 +4203,15 @@ function dcQuickSaveCustomCat(side, confirmedReplace){
   if(sameName && sameName.id !== replaceId){
     if(!confirmedReplace || !dcQuickSaveReplaceState()[side] || dcQuickSaveReplaceState()[side].id !== sameName.id){
       dcQuickSaveReplaceState()[side] = {id:sameName.id, name:sameName.name};
+      toast('You already have a preset cat named ' + sameName.name + ' — tap "Replace existing" just below the Save button to update it, or rename this cat.');
       renderAll();
       var btn = document.querySelector('[data-custom-replace][data-side="' + side + '"]');
-      if(btn) btn.focus();
+      if(btn){
+        var quickWarnEl = btn.closest ? btn.closest('.dc-saved-replace-warning') : null;
+        if(quickWarnEl && quickWarnEl.scrollIntoView) quickWarnEl.scrollIntoView({block:'center'});
+        else if(btn.scrollIntoView) btn.scrollIntoView({block:'center'});
+        btn.focus();
+      }
       return false;
     }
     replaceId = sameName.id;
