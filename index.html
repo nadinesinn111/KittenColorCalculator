@@ -7159,7 +7159,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     [/Family Tree\s*·\s*/g, ''],
     [/unlimited family-tree\/reference cats/gi, 'unlimited reference cats'],
     [/family-tree\s*\/\s*reference cat/gi, 'Reference cat'],
-    [/Family Tree & COI/g, 'Parents & COI']
+    [/family[-\s]?tree/gi, 'pedigree']
   ];
   function fixText(t){
     var out = t;
@@ -7171,8 +7171,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       var st = document.getElementById('dc-tree-hide-style'); if (st) st.remove();
       return;
     }
-    /* Rewrite any visible text that names the tree business (covers "Family Tree",
-       "family-tree/reference cats", "Family-tree / reference cat", help topics). */
+    /* First: hide any small button / tab / heading that names the tree
+       (uses the original wording, before the text rewrite below). */
+    var els = document.querySelectorAll('button, a, li, h3, h4, summary');
+    for (var a = 0; a < els.length; a++) {
+      var el = els[a], t0 = (el.textContent || '').trim();
+      if (t0.length < 70 && /family[-\s]?tree/i.test(t0)) el.style.display = 'none';
+    }
+    /* Then rewrite any remaining visible text that names the tree business
+       (covers "Family Tree", "family-tree/reference cats", "Family-tree / reference cat"). */
     if (document.body) {
       var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
         acceptNode: function(n){
@@ -7185,12 +7192,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       var nodes = [], cur;
       while ((cur = walker.nextNode())) nodes.push(cur);
       for (var i = 0; i < nodes.length; i++) nodes[i].nodeValue = fixText(nodes[i].nodeValue);
-    }
-    /* Backstop: hide any small button / tab / heading still naming the tree */
-    var els = document.querySelectorAll('button, a, li, h3, h4, summary');
-    for (var a = 0; a < els.length; a++) {
-      var el = els[a], t = (el.textContent || '').trim();
-      if (t.length < 70 && /family[-\s]?tree/i.test(t)) el.style.display = 'none';
     }
     /* Results line that reports tree relationship */
     var ps = document.querySelectorAll('p');
@@ -7205,6 +7206,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   new MutationObserver(scrub).observe(document.documentElement, { childList:true, subtree:true });
 })();
 </script>
+
 
 
 </body></html>
