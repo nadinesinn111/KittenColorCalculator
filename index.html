@@ -7154,21 +7154,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   var DC_TREE_LIVE = false; /* <-- flip to true to relaunch the Family Tree publicly */
   function isOwner(){ try { return typeof dcOwnerUnlocked === 'function' && dcOwnerUnlocked(); } catch(e){ return false; } }
   function live(){ return DC_TREE_LIVE || isOwner(); }
+  var PHRASES = [
+    [/\s*·\s*Family Tree/g, ''],
+    [/Family Tree\s*·\s*/g, ''],
+    [/unlimited family-tree\/reference cats/gi, 'unlimited reference cats'],
+    [/family-tree\s*\/\s*reference cat/gi, 'Reference cat'],
+    [/Family Tree & COI/g, 'Parents & COI']
+  ];
+  function fixText(t){
+    var out = t;
+    for (var k = 0; k < PHRASES.length; k++) out = out.replace(PHRASES[k][0], PHRASES[k][1]);
+    return out;
+  }
   function scrub(){
     if (live()) {
       var st = document.getElementById('dc-tree-hide-style'); if (st) st.remove();
       return;
     }
-    /* Pro sales copy: drop the Family Tree mention */
-    var desc = document.getElementById('dc-pro-desc');
-    if (desc && /Family Tree/.test(desc.textContent)) {
-      desc.textContent = desc.textContent.replace(/\s*·\s*Family Tree/g, '').replace(/Family Tree\s*·\s*/g, '');
+    /* Rewrite any visible text that names the tree business (covers "Family Tree",
+       "family-tree/reference cats", "Family-tree / reference cat", help topics). */
+    if (document.body) {
+      var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: function(n){
+          if (!n.nodeValue || !/family[-\s]?tree/i.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
+          var p = n.parentElement;
+          if (!p || p.closest('script, style')) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      var nodes = [], cur;
+      while ((cur = walker.nextNode())) nodes.push(cur);
+      for (var i = 0; i < nodes.length; i++) nodes[i].nodeValue = fixText(nodes[i].nodeValue);
     }
-    /* Any small button / tab / heading / help entry that names the tree */
+    /* Backstop: hide any small button / tab / heading still naming the tree */
     var els = document.querySelectorAll('button, a, li, h3, h4, summary');
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i], t = (el.textContent || '').trim();
-      if (t.length < 70 && /Family Tree/i.test(t)) el.style.display = 'none';
+    for (var a = 0; a < els.length; a++) {
+      var el = els[a], t = (el.textContent || '').trim();
+      if (t.length < 70 && /family[-\s]?tree/i.test(t)) el.style.display = 'none';
     }
     /* Results line that reports tree relationship */
     var ps = document.querySelectorAll('p');
@@ -7183,5 +7205,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   new MutationObserver(scrub).observe(document.documentElement, { childList:true, subtree:true });
 })();
 </script>
+
 
 </body></html>
