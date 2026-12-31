@@ -4159,7 +4159,7 @@ function dcCustomSaveHtml(side){
     + '<button type="button" data-custom-status="active" data-side="'+side+'" aria-pressed="'+(status==='active')+'">Active breeding cat<small>'+(dcOwnerUnlocked()?'Owner page — no cap':'10 included with Pro · '+activeCount+'/10 used')+'</small></button>'
     + '<button type="button" data-custom-status="reference" data-side="'+side+'" aria-pressed="'+(status==='reference')+'">Family-tree / reference cat<small>Unlimited — retired, pet, ancestor, old male</small></button></div>'
     + '<div class="dc-photo-row">'+thumb+'<div class="dc-photo-actions">'+photoHtml+'</div></div>'
-    + '<button type="button" class="dc-custom-save-btn" data-custom-save data-side="' + side + '">Save this custom cat \u2014 ' + sex + '</button>'
+    + (window.dcProUnlocked&&dcProUnlocked()?'<button type="button" class="dc-custom-save-btn" data-custom-save data-side="' + side + '">Save this custom cat \u2014 ' + sex + '</button>':'<div class="dc-note" style="margin-top:8px">\uD83D\uDD12 Saving custom cats is a <b>DesertCrown Pro</b> feature.</div>')
     + (limitMsg?'<div class="dc-limit-msg" role="alert">'+escapeHtml(limitMsg)+'</div>':'')
     + (replace
       ? '<div class="dc-saved-replace-warning dc-custom-replace" role="alert">You already have a preset cat named <b>' + escapeHtml(replace.name) + '</b>. Replace it with this cat?'
