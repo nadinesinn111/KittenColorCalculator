@@ -8231,17 +8231,43 @@ function buildCollage(){
   });
 }
 
-/* --- share / download --- */
-function fallbackDownload(canvas){
+/* --- share / show (publish7b: iOS fix — never navigate to a data URL;
+   show the collage in an on-page overlay so press-and-hold works) --- */
+function showCollageModal(canvas, blob){
   try{
-    var a = document.createElement('a');
-    a.download = 'desertcrown-kittens.png';
-    a.href = canvas.toDataURL('image/png');
-    document.body.appendChild(a);
-    a.click();
-    if(a.parentNode) a.parentNode.removeChild(a);
-    shareToast('Collage saved — share it anywhere!');
-  }catch(e){ /* nothing more we can do */ }
+    var old = document.getElementById('dc-share-modal');
+    if(old && old.parentNode) old.parentNode.removeChild(old);
+    var url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
+    var wrap = document.createElement('div');
+    wrap.id = 'dc-share-modal';
+    wrap.setAttribute('style', 'position:fixed;inset:0;z-index:99999;background:rgba(30,18,8,.88);overflow:auto;padding:18px 12px 28px;box-sizing:border-box;text-align:center');
+    var msg = document.createElement('div');
+    msg.setAttribute('style', 'color:#fdf3df;font-family:Georgia,serif;font-size:18px;margin:6px auto 12px;max-width:640px;line-height:1.45');
+    msg.innerHTML = 'Your collage is ready!<br>Press &amp; hold the picture to <b>Save to Photos</b> or <b>Share</b> it.';
+    var img = document.createElement('img');
+    img.src = url;
+    img.alt = 'DesertCrown possible kittens collage';
+    img.setAttribute('style', 'max-width:100%;height:auto;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.5);background:#fffaf0');
+    var row = document.createElement('div');
+    row.setAttribute('style', 'margin-top:16px');
+    var dl = document.createElement('a');
+    dl.href = url;
+    dl.download = 'desertcrown-kittens.png';
+    dl.textContent = '\u2B07 Save image';
+    dl.setAttribute('style', 'display:inline-block;margin:0 6px 8px;background:linear-gradient(135deg,#b8862b,#d9a441);color:#fffaf0;border:2px solid #fdf3df;border-radius:999px;padding:11px 22px;font-family:Georgia,serif;font-size:16px;font-weight:bold;text-decoration:none');
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '\u2715 Close';
+    close.setAttribute('style', 'display:inline-block;margin:0 6px 8px;background:transparent;color:#fdf3df;border:2px solid #fdf3df;border-radius:999px;padding:11px 22px;font-family:Georgia,serif;font-size:16px;font-weight:bold;cursor:pointer');
+    close.addEventListener('click', function(){ if(wrap.parentNode) wrap.parentNode.removeChild(wrap); });
+    row.appendChild(dl); row.appendChild(close);
+    wrap.appendChild(msg); wrap.appendChild(img); wrap.appendChild(row);
+    wrap.addEventListener('click', function(ev){ if(ev.target === wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); });
+    document.body.appendChild(wrap);
+    shareToast('Your collage is ready \u2014 press & hold it to save or share!');
+  }catch(e){
+    shareToast('Sorry \u2014 the collage could not be shown.');
+  }
 }
 function shareKittens(btn){
   var oldText = btn ? btn.textContent : '';
@@ -8251,7 +8277,7 @@ function shareKittens(btn){
     if(!canvas){ shareToast('No kitten cards to share yet.'); done(); return; }
     if(typeof canvas.toBlob === 'function'){
       canvas.toBlob(function(blob){
-        if(!blob){ fallbackDownload(canvas); done(); return; }
+        if(!blob){ showCollageModal(canvas, null); done(); return; }
         var file = null;
         try{ file = new File([blob], 'desertcrown-kittens.png', { type: 'image/png' }); }catch(e){ file = null; }
         if(file && typeof navigator !== 'undefined' && navigator.share && navigator.canShare){
@@ -8259,15 +8285,18 @@ function shareKittens(btn){
           var can = false;
           try{ can = navigator.canShare(data); }catch(e){ can = false; }
           if(can){
-            navigator.share(data).then(function(){ done(); }, function(){ done(); });
+            navigator.share(data).then(function(){ done(); }, function(err){
+              if(err && err.name === 'AbortError'){ done(); return; }
+              showCollageModal(canvas, blob); done();
+            });
             return;
           }
         }
-        fallbackDownload(canvas);
+        showCollageModal(canvas, blob);
         done();
       }, 'image/png');
     } else {
-      fallbackDownload(canvas);
+      showCollageModal(canvas, null);
       done();
     }
   }).catch(function(){
