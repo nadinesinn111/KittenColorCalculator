@@ -7971,4 +7971,330 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+
+<style id="dc-share-style">
+/* DC-SHARE-COLLAGE:BEGIN (publish7 - style) */
+.dc-share-wrap{margin:2px 0 14px;text-align:center}
+.dc-share-btn{background:linear-gradient(135deg,#b8862b,#d9a441);color:#fffaf0;border:2px solid #3d2417;border-radius:999px;padding:12px 26px;font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:bold;cursor:pointer;box-shadow:0 4px 14px rgba(61,36,23,.18)}
+.dc-share-btn:hover{filter:brightness(1.07)}
+.dc-share-btn:disabled{opacity:.55;cursor:wait}
+/* DC-SHARE-COLLAGE:END */
+</style>
+<script id="dc-share-collage-script">
+/* DC-SHARE-COLLAGE:BEGIN (publish7)
+   "Share these kittens" collage - British mode only.
+   Reads the outcome cards exactly as rendered in #dc-outcome-area
+   (same photos, color names and percents the visitor sees), draws a
+   branded PNG collage on a canvas, then shares it (Web Share API with
+   files) or downloads it. The DBE wildcard card is excluded from the
+   grid and noted in one line. When DBE x DBE hides the outcomes, no
+   button is offered. Appended after every other script; hooks in by
+   wrapping window.renderAll, the same pattern the breed module uses. */
+(function(){
+'use strict';
+var CALC_URL = 'https://www.desertcrowncattery.com/desertcrown-cattery-british-shorthair-and-longhair-in-phoenix-az/kitten-calculator';
+var SHARE_TITLE = 'DesertCrown Kitten Color Calculator';
+var SHARE_TEXT = 'Possible kittens from the DesertCrown Kitten Color Calculator — try your own cats: ' + CALC_URL;
+var MAX_CARDS = 12;
+
+function shareToast(msg){
+  if(typeof window.toast === 'function'){ window.toast(msg); return; }
+  var t = document.getElementById('dc-toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+function isBritishMode(){
+  return !(typeof window.dcBreedMode === 'function' && window.dcBreedMode() === 'mainecoon');
+}
+function outcomeArea(){ return document.getElementById('dc-outcome-area'); }
+function hasWildcard(){
+  var area = outcomeArea();
+  return !!(area && area.querySelector('.dc-card.dc-wildcard'));
+}
+function outcomesHidden(){
+  var area = outcomeArea();
+  return !!(area && area.querySelector('.dc-watermark'));
+}
+function collectCards(){
+  var area = outcomeArea();
+  if(!area) return [];
+  var nodes = area.querySelectorAll('.dc-outcomes .dc-card:not(.dc-wildcard)');
+  var out = [];
+  Array.prototype.forEach.call(nodes, function(card){
+    var h = card.querySelector('h3');
+    var pctEl = card.querySelector('.dc-pct');
+    var img = card.querySelector('img[data-dc-photo]');
+    var cnv = card.querySelector('canvas.dc-sticker');
+    var pct = pctEl ? parseFloat(pctEl.textContent) : NaN;
+    out.push({
+      name: h ? h.textContent.replace(/\s+/g, ' ').trim() : '',
+      pct: isNaN(pct) ? 0 : pct,
+      pctText: pctEl ? pctEl.textContent.replace(/\s+/g, ' ').trim() : '',
+      key: img ? (img.getAttribute('data-dc-photo') || '')
+               : (cnv ? (cnv.getAttribute('data-dc-sticker') || '') : ''),
+      media: img || cnv || null
+    });
+  });
+  return out;
+}
+function pairingLine(){
+  var st = document.getElementById('dc-sticky');
+  if(!st) return '';
+  var txt = (st.textContent || '').replace(/\s+/g, ' ').trim();
+  var cut = txt.indexOf('·');
+  if(cut > 0) txt = txt.slice(0, cut).trim();
+  return txt;
+}
+
+/* --- button injection (runs after every render) --- */
+function inject(){
+  var area = outcomeArea();
+  if(!area) return;
+  var old = document.getElementById('dc-share-wrap');
+  if(old && old.parentNode) old.parentNode.removeChild(old);
+  if(!isBritishMode()) return;              /* British mode only */
+  if(outcomesHidden()) return;              /* DBE x DBE: no cards, no collage */
+  if(!collectCards().length) return;
+  var wrap = document.createElement('div');
+  wrap.className = 'dc-share-wrap';
+  wrap.id = 'dc-share-wrap';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'dc-share-btn';
+  btn.id = 'dc-share-btn';
+  btn.textContent = '📤 Share these kittens';
+  btn.addEventListener('click', function(){ shareKittens(btn); });
+  wrap.appendChild(btn);
+  area.insertBefore(wrap, area.firstChild);
+}
+
+/* --- canvas helpers --- */
+function roundRectPath(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function fitFont(ctx, text, weight, basePx, maxWidth){
+  var px = basePx;
+  ctx.font = weight + ' ' + px + 'px Georgia, "Times New Roman", serif';
+  while(px > 15 && ctx.measureText(text).width > maxWidth){
+    px -= 1;
+    ctx.font = weight + ' ' + px + 'px Georgia, "Times New Roman", serif';
+  }
+  return px;
+}
+function wrapLines(ctx, text, maxWidth, maxLines){
+  var words = String(text).split(/\s+/).filter(Boolean);
+  var lines = [], cur = '';
+  words.forEach(function(w){
+    var trial = cur ? cur + ' ' + w : w;
+    if(!cur || ctx.measureText(trial).width <= maxWidth){ cur = trial; }
+    else { lines.push(cur); cur = w; }
+  });
+  if(cur) lines.push(cur);
+  if(lines.length > maxLines){
+    var rest = lines.slice(maxLines - 1).join(' ');
+    lines = lines.slice(0, maxLines);
+    while(rest.length > 1 && ctx.measureText(rest + '…').width > maxWidth) rest = rest.slice(0, -1);
+    lines[maxLines - 1] = rest.replace(/[\s,;]+$/, '') + '…';
+  }
+  return lines;
+}
+function loadDrawable(media){
+  return new Promise(function(resolve){
+    if(!media){ resolve(null); return; }
+    if(media.tagName === 'CANVAS'){ resolve(media); return; }
+    if(media.complete && media.naturalWidth > 0){ resolve(media); return; }
+    var im = new Image();
+    var settled = false;
+    var timer = setTimeout(function(){ if(!settled){ settled = true; resolve(null); } }, 2500);
+    im.onload = function(){ if(!settled){ settled = true; clearTimeout(timer); resolve(im); } };
+    im.onerror = function(){ if(!settled){ settled = true; clearTimeout(timer); resolve(null); } };
+    im.src = media.src;
+  });
+}
+
+/* --- collage --- */
+function buildCollage(){
+  var cards = collectCards();
+  if(!cards.length) return Promise.resolve(null);
+  var sorted = cards.slice().sort(function(a, b){ return b.pct - a.pct; });
+  var total = sorted.length;
+  var top = sorted.slice(0, MAX_CARDS);
+  var extra = total - top.length;
+  var wild = hasWildcard();
+  return Promise.all(top.map(function(c){ return loadDrawable(c.media); })).then(function(drawables){
+    var W = 1200, COLS = 3, CELL_W = W / COLS;
+    var PHOTO_W = 320, PHOTO_H = 400, NAME_H = 86, PCT_H = 46, PAD = 16;
+    var CELL_H = PHOTO_H + NAME_H + PCT_H + PAD;
+    var HEADER_H = 178, FOOTER_H = 118;
+    var rows = Math.ceil(top.length / COLS);
+    var noteH = (wild ? 56 : 0) + (extra > 0 ? 56 : 0);
+    var H = HEADER_H + rows * CELL_H + noteH + FOOTER_H;
+    var canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    if(!ctx) return null;
+    /* background */
+    ctx.fillStyle = '#fffaf0';
+    ctx.fillRect(0, 0, W, H);
+    /* header band */
+    var grad = ctx.createLinearGradient(0, 0, W, HEADER_H);
+    grad.addColorStop(0, '#2e1a0e'); grad.addColorStop(0.6, '#5a3822'); grad.addColorStop(1, '#7a4b26');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, HEADER_H);
+    ctx.fillStyle = '#b8862b';
+    ctx.fillRect(0, HEADER_H - 4, W, 4);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#fff6e3';
+    fitFont(ctx, 'DesertCrown Cattery', 'bold', 56, 1120);
+    ctx.fillText('DesertCrown Cattery', W / 2, 66);
+    ctx.fillStyle = '#d9a441';
+    ctx.font = '30px Georgia, "Times New Roman", serif';
+    ctx.fillText('Possible kittens', W / 2, 110);
+    var pair = pairingLine();
+    if(pair){
+      ctx.fillStyle = '#fff6e3';
+      fitFont(ctx, pair, 'italic', 28, 1120);
+      ctx.fillText(pair, W / 2, 148);
+    }
+    /* kitten cells */
+    top.forEach(function(card, i){
+      var col = i % COLS, row = Math.floor(i / COLS);
+      var x0 = col * CELL_W, y0 = HEADER_H + row * CELL_H;
+      roundRectPath(ctx, x0 + 10, y0 + 10, CELL_W - 20, CELL_H - 20, 16);
+      ctx.fillStyle = '#fffdf7';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#e5cf9f';
+      ctx.stroke();
+      var d = drawables[i];
+      var px = x0 + (CELL_W - PHOTO_W) / 2, py = y0 + PAD;
+      if(d){
+        var dw = d.naturalWidth || d.width, dh = d.naturalHeight || d.height;
+        var scale = Math.min(PHOTO_W / dw, PHOTO_H / dh);
+        var w2 = dw * scale, h2 = dh * scale;
+        try{ ctx.drawImage(d, px + (PHOTO_W - w2) / 2, py + (PHOTO_H - h2) / 2, w2, h2); }catch(e){}
+      } else {
+        ctx.fillStyle = '#f3e3c3';
+        ctx.fillRect(px, py, PHOTO_W, PHOTO_H);
+        ctx.fillStyle = '#7a5c44';
+        ctx.font = '44px Georgia, serif';
+        ctx.fillText('🐾', x0 + CELL_W / 2, py + PHOTO_H / 2);
+      }
+      ctx.fillStyle = '#3d2417';
+      ctx.font = 'bold 29px Georgia, "Times New Roman", serif';
+      var lines = wrapLines(ctx, card.name, CELL_W - 48, 2);
+      lines.forEach(function(ln, li){
+        ctx.fillText(ln, x0 + CELL_W / 2, py + PHOTO_H + 36 + li * 36);
+      });
+      ctx.fillStyle = '#b8862b';
+      ctx.font = 'bold 27px Georgia, "Times New Roman", serif';
+      ctx.fillText(card.pct.toFixed(1) + '%', x0 + CELL_W / 2, py + PHOTO_H + NAME_H + 30);
+    });
+    /* notes */
+    var ny = HEADER_H + rows * CELL_H + 38;
+    ctx.fillStyle = '#5a3822';
+    ctx.font = 'italic 26px Georgia, "Times New Roman", serif';
+    if(wild){
+      ctx.fillText('Plus: DBE eyes possible on any kitten (~50% inherit DBE) — details in the calculator.', W / 2, ny);
+      ny += 56;
+    }
+    if(extra > 0){
+      ctx.fillText('+ ' + extra + ' more possibilities — see them all in the calculator', W / 2, ny);
+      ny += 56;
+    }
+    /* footer band */
+    var fy = H - FOOTER_H;
+    ctx.fillStyle = '#fdf3df';
+    ctx.fillRect(0, fy, W, FOOTER_H);
+    ctx.fillStyle = '#b8862b';
+    ctx.fillRect(0, fy, W, 3);
+    ctx.fillStyle = '#3d2417';
+    ctx.font = 'bold 28px Georgia, "Times New Roman", serif';
+    ctx.fillText('Try it yourself:', W / 2, fy + 42);
+    ctx.fillStyle = '#5a3822';
+    fitFont(ctx, CALC_URL, '', 24, 1140);
+    ctx.fillText(CALC_URL, W / 2, fy + 84);
+    return canvas;
+  });
+}
+
+/* --- share / download --- */
+function fallbackDownload(canvas){
+  try{
+    var a = document.createElement('a');
+    a.download = 'desertcrown-kittens.png';
+    a.href = canvas.toDataURL('image/png');
+    document.body.appendChild(a);
+    a.click();
+    if(a.parentNode) a.parentNode.removeChild(a);
+    shareToast('Collage saved — share it anywhere!');
+  }catch(e){ /* nothing more we can do */ }
+}
+function shareKittens(btn){
+  var oldText = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'Building your collage…'; }
+  function done(){ if(btn){ btn.disabled = false; btn.textContent = oldText; } }
+  buildCollage().then(function(canvas){
+    if(!canvas){ shareToast('No kitten cards to share yet.'); done(); return; }
+    if(typeof canvas.toBlob === 'function'){
+      canvas.toBlob(function(blob){
+        if(!blob){ fallbackDownload(canvas); done(); return; }
+        var file = null;
+        try{ file = new File([blob], 'desertcrown-kittens.png', { type: 'image/png' }); }catch(e){ file = null; }
+        if(file && typeof navigator !== 'undefined' && navigator.share && navigator.canShare){
+          var data = { files: [file], title: SHARE_TITLE, text: SHARE_TEXT };
+          var can = false;
+          try{ can = navigator.canShare(data); }catch(e){ can = false; }
+          if(can){
+            navigator.share(data).then(function(){ done(); }, function(){ done(); });
+            return;
+          }
+        }
+        fallbackDownload(canvas);
+        done();
+      }, 'image/png');
+    } else {
+      fallbackDownload(canvas);
+      done();
+    }
+  }).catch(function(){
+    shareToast('Sorry — the collage could not be built.');
+    done();
+  });
+}
+
+/* --- wiring: re-inject after every render (breed module pattern) --- */
+window.dcShareCollectCards = collectCards;
+window.dcShareHasWildcard = hasWildcard;
+window.dcShareInject = inject;
+window.dcBuildShareCollage = buildCollage;
+window.dcShareKittens = shareKittens;
+window.dcShareCalcUrl = CALC_URL;
+var origRenderAll = window.renderAll;
+if(typeof origRenderAll === 'function'){
+  window.renderAll = function(){
+    var r = origRenderAll.apply(this, arguments);
+    inject();
+    return r;
+  };
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject);
+else inject();
+})();
+/* DC-SHARE-COLLAGE:END */
+</script>
+
 </body></html>
