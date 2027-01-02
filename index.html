@@ -288,7 +288,7 @@ notes:['Low white (09): just a little white around chin and nose, maybe one whit
 parents:{sire:null,dam:null}},
 bubbles: {id:'bubbles', sex:'dam', name:'Bubbles', reg:'Bubbles',
 ems:'BRI by 11', colorLine:'Chocolate golden shaded, green eyes',
-g:{B:'bb',D:'DD',O:'oo',I:'ii',wb:'strong',C:'CC',S:'ss',whiteAmount:'none',eyeCode:'',L:'LL',A:'AA',style:'shaded',dbe:'no',dbeEyes:'none',W:'ww'},
+g:{B:'bb',D:'Dd',O:'oo',I:'ii',wb:'strong',C:'CC',S:'ss',whiteAmount:'none',eyeCode:'',L:'Ll',A:'AA',style:'shaded',dbe:'no',dbeEyes:'none',W:'ww'},
 badge:'New queen - carriers not DNA-confirmed',
 notes:['Chocolate golden shaded \u2022 Dilute, colorpoint, silver and longhair carriers unknown until DNA/litters prove them'],
 parents:{sire:null,dam:null}}
@@ -8233,6 +8233,47 @@ function buildCollage(){
 
 /* --- share / show (publish7b: iOS fix — never navigate to a data URL;
    show the collage in an on-page overlay so press-and-hold works) --- */
+/* --- publish7c: share actions that work without the Web Share API ---
+   On Nadine's iPhone (inside the Google Sites embed) navigator.share is
+   unavailable, so the overlay also offers a copy-link button and
+   share-intent links (Facebook / WhatsApp / X) carrying the calculator
+   URL, so the collage can actually be shared with a link back. */
+var INTENT_TEXT = 'Possible kittens from the DesertCrown Kitten Color Calculator: ';
+var PILL_STYLE = 'display:inline-block;margin:0 5px 8px;background:linear-gradient(135deg,#b8862b,#d9a441);color:#fffaf0;border:2px solid #fdf3df;border-radius:999px;padding:9px 18px;font-family:Georgia,serif;font-size:15px;font-weight:bold;text-decoration:none;cursor:pointer';
+function copyCalcLink(){
+  function ok(){ shareToast('Link copied \u2014 paste it with your picture!'); }
+  function fallback(){
+    var doneOk = false;
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = CALC_URL;
+      ta.setAttribute('readonly', '');
+      ta.setAttribute('style', 'position:fixed;top:0;left:0;opacity:0');
+      document.body.appendChild(ta);
+      ta.select();
+      try{ ta.setSelectionRange(0, ta.value.length); }catch(e){}
+      try{ doneOk = !!document.execCommand('copy'); }catch(e){ doneOk = false; }
+      if(ta.parentNode) ta.parentNode.removeChild(ta);
+    }catch(e){ doneOk = false; }
+    if(doneOk) ok();
+    else shareToast('Copy this link: ' + CALC_URL);
+  }
+  try{
+    if(typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function'){
+      navigator.clipboard.writeText(CALC_URL).then(ok, fallback);
+    } else fallback();
+  }catch(e){ fallback(); }
+}
+function intentLinks(){
+  return [
+    { label: 'Share on Facebook', net: 'facebook',
+      href: 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(CALC_URL) },
+    { label: 'WhatsApp', net: 'whatsapp',
+      href: 'https://wa.me/?text=' + encodeURIComponent(INTENT_TEXT + CALC_URL) },
+    { label: 'X', net: 'x',
+      href: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(INTENT_TEXT) + '&url=' + encodeURIComponent(CALC_URL) }
+  ];
+}
 function showCollageModal(canvas, blob){
   try{
     var old = document.getElementById('dc-share-modal');
@@ -8243,7 +8284,7 @@ function showCollageModal(canvas, blob){
     wrap.setAttribute('style', 'position:fixed;inset:0;z-index:99999;background:rgba(30,18,8,.88);overflow:auto;padding:18px 12px 28px;box-sizing:border-box;text-align:center');
     var msg = document.createElement('div');
     msg.setAttribute('style', 'color:#fdf3df;font-family:Georgia,serif;font-size:18px;margin:6px auto 12px;max-width:640px;line-height:1.45');
-    msg.innerHTML = 'Your collage is ready!<br>Press &amp; hold the picture to <b>Save to Photos</b> or <b>Share</b> it.';
+    msg.textContent = 'Your collage is ready! Press & hold the picture to save it, then share it anywhere \u2014 and paste the calculator link so people can try it too.';
     var img = document.createElement('img');
     img.src = url;
     img.alt = 'DesertCrown possible kittens collage';
@@ -8261,7 +8302,27 @@ function showCollageModal(canvas, blob){
     close.setAttribute('style', 'display:inline-block;margin:0 6px 8px;background:transparent;color:#fdf3df;border:2px solid #fdf3df;border-radius:999px;padding:11px 22px;font-family:Georgia,serif;font-size:16px;font-weight:bold;cursor:pointer');
     close.addEventListener('click', function(){ if(wrap.parentNode) wrap.parentNode.removeChild(wrap); });
     row.appendChild(dl); row.appendChild(close);
-    wrap.appendChild(msg); wrap.appendChild(img); wrap.appendChild(row);
+    var row2 = document.createElement('div');
+    row2.setAttribute('style', 'margin-top:2px');
+    var copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.id = 'dc-share-copy';
+    copyBtn.textContent = '\uD83D\uDD17 Copy calculator link';
+    copyBtn.setAttribute('style', PILL_STYLE);
+    copyBtn.addEventListener('click', function(){ copyCalcLink(); });
+    row2.appendChild(copyBtn);
+    intentLinks().forEach(function(it){
+      var a = document.createElement('a');
+      a.href = it.href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.className = 'dc-share-intent';
+      a.setAttribute('data-net', it.net);
+      a.textContent = it.label;
+      a.setAttribute('style', PILL_STYLE);
+      row2.appendChild(a);
+    });
+    wrap.appendChild(msg); wrap.appendChild(img); wrap.appendChild(row); wrap.appendChild(row2);
     wrap.addEventListener('click', function(ev){ if(ev.target === wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); });
     document.body.appendChild(wrap);
     shareToast('Your collage is ready \u2014 press & hold it to save or share!');
@@ -8281,7 +8342,7 @@ function shareKittens(btn){
         var file = null;
         try{ file = new File([blob], 'desertcrown-kittens.png', { type: 'image/png' }); }catch(e){ file = null; }
         if(file && typeof navigator !== 'undefined' && navigator.share && navigator.canShare){
-          var data = { files: [file], title: SHARE_TITLE, text: SHARE_TEXT };
+          var data = { files: [file], title: SHARE_TITLE, text: SHARE_TEXT, url: CALC_URL };
           var can = false;
           try{ can = navigator.canShare(data); }catch(e){ can = false; }
           if(can){
@@ -8312,6 +8373,7 @@ window.dcShareInject = inject;
 window.dcBuildShareCollage = buildCollage;
 window.dcShareKittens = shareKittens;
 window.dcShareCalcUrl = CALC_URL;
+window.dcShareCopyLink = copyCalcLink;
 var origRenderAll = window.renderAll;
 if(typeof origRenderAll === 'function'){
   window.renderAll = function(){
